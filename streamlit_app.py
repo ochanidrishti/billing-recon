@@ -13,8 +13,8 @@ from close_period import DEMO_MONTH
 
 HERE = Path(__file__).resolve().parent
 DEMO = HERE / 'demo'
-SAMPLES = {'October': (DEMO_MONTH, DEMO / 'october-demo.zip'),
-           'November': ('2026-11', DEMO / 'november-demo.zip')}
+OCTOBER = DEMO / 'october-demo.zip'
+NOVEMBER = DEMO / 'november-demo.zip'
 LOGGER = logging.getLogger(__name__)
 
 
@@ -43,34 +43,28 @@ st.title('Billing Recon')
 st.markdown('Compare **expected charges from contracts and usage** with **Stripe invoices** and '
             '**NetSuite postings**. Review billing gaps, their accounting impact, and the source evidence.')
 
-period = st.segmented_control(
-    'Sample runs', SAMPLES.keys(), default='October', selection_mode='single', required=True,
-    format_func={'October': 'October results', 'November': 'Run November sample'}.__getitem__,
-)
-month, source = SAMPLES[period]
-archive = source.read_bytes()
-download_name = 'Titanic.html' if period == 'October' else 'billing-recon-november.html'
-if period == 'November':
-    st.caption('Meridian sample · Original contract and invoice evidence, with simulated close activity.')
-else:
-    st.caption('October close · Original simulated customer data')
+november_archive = NOVEMBER.read_bytes()
+st.download_button('Download November sample', november_archive, NOVEMBER.name,
+                   'application/zip', on_click='ignore')
+uploaded = st.file_uploader('Drop the November sample ZIP here to run it', type=['zip'])
+
+month, source, archive = DEMO_MONTH, OCTOBER, OCTOBER.read_bytes()
+download_name = 'Titanic.html'
+if uploaded is not None:
+    if uploaded.size == len(november_archive) and uploaded.getvalue() == november_archive:
+        month, source, archive = '2026-11', NOVEMBER, november_archive
+        download_name = 'billing-recon-november.html'
+    else:
+        st.error('Use the November sample ZIP linked above.')
+
 try:
-    template_hash = sha256((HERE / "dashboard.html").read_bytes()).hexdigest()
+    template_hash = sha256((HERE / 'dashboard.html').read_bytes()).hexdigest()
     html = sample_workpaper(month, source.name, archive, template_hash)
 except (RuntimeError, subprocess.TimeoutExpired):
     st.error('The sample could not load. Try again shortly.')
     st.stop()
 
-with st.container(horizontal=True):
-    st.download_button('Download dashboard', html, download_name, 'text/html', on_click='ignore')
-    st.download_button('Download sample files', archive, source.name, 'application/zip', on_click='ignore')
-    if period == 'November':
-        stress = DEMO / 'november-stress-tests.zip'
-        st.download_button('Download November stress tests', stress.read_bytes(), stress.name,
-                           'application/zip', on_click='ignore')
-if period == 'November':
-    st.caption('Coverage gap: the current November comparison omits the $1,000 platform increase '
-               'flagged in October. The $240 headline is the usage shortfall only.')
+st.download_button('Download dashboard', html, download_name, 'text/html', on_click='ignore')
 
 # The local-app notice only applies when the HTML is opened as a saved file.
 html = html.replace('id="savedRunNote"', 'id="savedRunNote" style="display:none"')

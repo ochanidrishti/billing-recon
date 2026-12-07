@@ -4,7 +4,7 @@ Billing Recon compares expected billing from contract terms and validated produc
 
 ## Use the app
 
-The public app opens on **October results**. Select **Run November sample** to run the supplied Meridian example. Download either sample to inspect the expected export format.
+The public app opens on **October results**. Select **Download November sample**, then drop the downloaded ZIP into the app to run November.
 
 Open a case in **Review & Close** to see the billing difference, its accounting effect, and supporting evidence. Select a source filename to see its evidence. **More** shows calculations and checks. Use **Draft journals** to export proposed entries and **Reconciliation checks** to inspect source and tie-out results.
 
