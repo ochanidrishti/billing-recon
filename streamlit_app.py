@@ -23,8 +23,6 @@ PAGE_CSS = """
 #MainMenu,footer,[data-testid="stToolbar"],[data-testid="stAppDeployButton"],
 [data-testid="stDecoration"]{display:none!important;visibility:hidden}
 h1{letter-spacing:-.5px;margin-bottom:.2rem}
-.purpose{font-size:1.1rem;line-height:1.5;margin:.2rem 0 .5rem}
-.fine{color:#5a6f66;font-size:.92rem;line-height:1.5;margin:0 0 .35rem}
 </style>
 """
 
@@ -50,18 +48,14 @@ def sample_workpaper(month, filename, archive, template_hash):
 
 
 st.set_page_config(page_title='Billing Recon', layout='wide', initial_sidebar_state='collapsed')
-st.markdown(PAGE_CSS, unsafe_allow_html=True)
+st.html(PAGE_CSS)
 
 st.title('Billing Recon')
-st.markdown('<p class="purpose"><strong>Check what customers should have been billed against what was '
-            'billed, and see what changes the books.</strong></p>', unsafe_allow_html=True)
-st.markdown('<p class="fine">A month-end reconciliation workflow for a fictional software company: '
-            '30 customers, October 2026. Contracts and usage become expected billing, compared with '
-            'Stripe invoices and NetSuite postings. Every proposed correction traces to its source. '
-            'All data is fictional.</p>', unsafe_allow_html=True)
-st.markdown('<p class="fine"><strong>How to use it:</strong> open a case on the left, read why it differs '
-            'and what to do, record a decision, then use Draft journals to export the entries.</p>',
-            unsafe_allow_html=True)
+st.markdown('**Check what customers should have been billed against what was billed, '
+            'and see what changes the books.**')
+st.caption('October 2026 · 30 fictional customers. Compare contracts and usage with Stripe invoices and '
+           'NetSuite postings. Every proposed correction traces to its source.')
+st.caption('Open a case to see why it differs and what to do. Use Draft journals to export the entries.')
 
 stage = st.container()
 
