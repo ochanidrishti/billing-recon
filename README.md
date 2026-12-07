@@ -4,7 +4,7 @@ Billing Recon compares expected billing from contract terms and validated produc
 
 ## Use the app
 
-Select **Try October sample** to run the fictional October Billing Battle close, or [download the sample exports](demo/october-demo.zip) to see the expected file layout.
+The original simulated October close is loaded when the app opens. Switch to **November** for the Meridian follow-up example, or download either sample to see the expected file layout.
 
 1. Open **Reconcile your own exports**, select any date in the service month, and upload a ZIP or the individual exports.
 2. Select **Run reconciliation**. Fix any required-input errors listed in the banner or Controls before using the totals.
@@ -26,6 +26,20 @@ Upload one complete set for the same customers and close. Keep the source IDs as
 Include close-month usage and batch controls, previous month-end opening balances, and any following-month invoices or postings for the selected service month. Stripe export amounts are in cents. The current checks are for USD.
 
 See the [required CSV filenames and columns](input_checks.py) and [contract register columns](recon.py). Upload only files you are authorized to process on a hosted service. The bundled sample contains fictional October reconciliation inputs. The contest instructions and locally saved workpapers are excluded.
+
+## November sample and stress tests
+
+The November sample reuses Meridian’s signed contract and amendment, customer and workspace mapping, November 1 invoices and postings, and October usage accrual evidence. November daily usage and batch controls, October opening-balance rows for the November run, November recognition and usage postings, and December usage billing and release were added for the demo. It represents one customer.
+
+The demo shows a $240 usage underbill and an accrual that already covers it. October flagged a separate $1,000 November recurring platform shortfall ($5,000 signed versus $4,000 billed). The existing November comparison still uses the original platform fee for that check, so its headline excludes that shortfall.
+
+[Download the November stress test ZIP](demo/november-stress-tests.zip), unzip it, and run each inner ZIP separately for November 2026.
+
+| Variation | Verified result |
+|---|---|
+| Exact duplicate | Source cleanup flags one extra row. Usage is counted once and the $240 headline stays the same. |
+| Unmapped workspace | Needs review flags unassigned runs. Customer usage stays unchanged and the daily batch tie fails. |
+| Missing batch controls | The input banner names the file and the app withholds totals. |
 
 ## Run locally or deploy
 
