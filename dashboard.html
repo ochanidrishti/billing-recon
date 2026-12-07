@@ -1590,7 +1590,7 @@ function usageProof(records) {
   const label = iso => new Date(iso+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
   const range = first === last ? label(first) : label(first)+'-'+(first.slice(0,7) === last.slice(0,7) ? Number(last.slice(8)) : label(last));
   const units = usage.reduce((sum,row) => sum + Number(row.fields.units),0);
-  return {records:usage,label:fileOf(usage[0])+' · '+range+', '+usage.length+' records = '+units.toLocaleString('en-US')};
+  return {records:usage,summary:range+' · '+usage.length+' records · '+units.toLocaleString('en-US')+' runs'};
 }
 function proofList(records,usage=[],duplicate=[]) {
   const list = make('ul',undefined,'quick-proof');
@@ -1600,19 +1600,19 @@ function proofList(records,usage=[],duplicate=[]) {
   const stripe = all.find(r => fileOf(r) === 'stripe_invoice_lines.csv');
   const gl = all.filter(r => fileOf(r) === 'netsuite_gl_detail.csv');
   const items = [
-    pdf && {label:fileOf(pdf)+' · page 1',records:[pdf]},
-    meter || (duplicate.length > 1 && {label:fileOf(duplicate[0])+' · duplicate rows '+
-      duplicate.map(row => row.line).join(', '),records:duplicate}),
-    stripe && {label:fileOf(stripe)+' · row '+stripe.line+' · '+stripe.fields.id,records:[stripe]},
-    gl.length && {label:fileOf(gl[0])+' · entry '+gl[0].fields['Internal ID']+' · row '+gl[0].line,records:gl}
+    pdf && {records:[pdf]},
+    meter || (duplicate.length > 1 && {records:duplicate}),
+    stripe && {records:[stripe]},
+    gl.length && {records:gl}
   ].filter(Boolean);
-  if (!items.length) for (const r of all.slice(0,3))
-    items.push({label:fileOf(r)+' · row '+r.line,records:[r]});
+  if (!items.length) for (const record of all.slice(0,3)) items.push({records:[record]});
   for (const item of items) {
     const row = make('li');
     const ref = item.records[0];
-    row.append(navigationLink(item.label,() =>
-      show(item.label,[proofTable(item.records),sourceLink(ref.source)].filter(Boolean))));
+    const filename = fileOf(ref) || 'Source evidence';
+    row.append(navigationLink(filename,() =>
+      show(filename,[proofTable(item.records),sourceLink(ref.source)].filter(Boolean))));
+    if (item.summary) row.append(make('span',' · '+item.summary,'muted'));
     list.append(row);
   }
   return list;
