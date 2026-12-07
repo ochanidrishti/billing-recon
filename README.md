@@ -22,7 +22,7 @@ The local reconciliation engine expects the export layout below. Supply one comp
 
 Include close-month usage and batch controls, previous month-end opening balances, and any following-month invoices or postings for the selected service month. Stripe export amounts are in cents. The current checks are for USD.
 
-See the [required CSV filenames and columns](input_checks.py) and [contract register columns](recon.py). Upload only files you are authorized to process on a hosted service. The bundled sample contains fictional October reconciliation inputs. The contest instructions and locally saved workpapers are excluded.
+See the [required CSV filenames and columns](input_checks.py) and [contract register columns](recon.py). Upload only files you are authorized to process on a hosted service. The bundled sample contains fictional October reconciliation inputs. Locally saved workpapers are excluded.
 
 ## November sample and stress tests
 

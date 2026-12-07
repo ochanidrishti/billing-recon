@@ -109,6 +109,16 @@ ul{padding-left:20px;margin:6px 0}li{margin:4px 0}.fail-link,#flagsList button,.
 #ruleIndex,#ruleCoverage{margin:14px 0}#ruleIndex p,#ruleCoverage p{margin:3px 0}
 #monthPicker{display:inline-flex;align-items:center;gap:7px;margin:2px 0 5px}
 #monthPicker[hidden]{display:none}
+
+/* display polish */
+#reviewMetrics strong{display:flex;flex-direction:column;gap:3px;padding:12px 14px}
+#reviewMetrics .metric-label{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#5a6f66}
+#reviewMetrics .metric-value{font-size:22px;font-weight:700;letter-spacing:-.3px;color:#172d25;font-variant-numeric:tabular-nums}
+body.embedded{background:#fff}
+body.embedded .brand{display:none}
+body.embedded main{padding:0 2px 16px}
+body.embedded .top{padding-top:0}
+body.embedded #reviewView{margin-top:4px}
 </style>
 </head>
 <body>
@@ -241,6 +251,13 @@ ul{padding-left:20px;margin:6px 0}li{margin:4px 0}.fail-link,#flagsList button,.
 const el = id => document.getElementById(id);
 const closeMonth = () => snapshot?.period?.name || 'October';
 const nextMonth = () => snapshot?.period?.next_name || 'November';
+function metricNode(text) {
+  const match = String(text).match(/^(.*\S)\s+(-?\$[\d,]+(?:\.\d{2})?|\d[\d,]*)$/);
+  const node = make('strong');
+  if (!match) { node.textContent = text; return node; }
+  node.append(make('span',match[1],'metric-label'),make('span',match[2],'metric-value'));
+  return node;
+}
 function make(tag,text,cls) {
   const node = document.createElement(tag);
   if (text !== undefined) node.textContent = text;
@@ -879,7 +896,7 @@ function renderReview() {
     `${closeMonth()} revenue effect `+currency(snapshot.close_actions.totals.october_revenue),
     'Needs evidence '+live.filter(item => item.group === 'evidence').length,
     'Needs review '+separateExceptions.length
-  ] : ['Totals unavailable · check required inputs']).map(value => make('strong',value)));
+  ] : ['Totals unavailable · check required inputs']).map(metricNode));
   const total = (scope?.customers || []).length;
   const categorized = counts.caseCount + counts.validCount + counts.matched.length + counts.uncovered;
   el('reviewCoverage').textContent = scope ?
@@ -1669,7 +1686,7 @@ function comparisonBox(item,p) {
     const billed = platformAdvance(item);
     const stripeLine = billed?.records.find(row => fileOf(row) === 'stripe_invoice_lines.csv');
     rows.push(['Platform fee · old → new',monthFee(first)+' → '+monthFee(last),
-      stripeLine ? Number(stripeLine.fields.amount).toLocaleString('en-US')+'¢ · base invoice' : '—','—']);
+      stripeLine ? currency(Number(stripeLine.fields.amount)/100)+' · base invoice' : '—','—']);
   }
   if (platform) {
     const days = basis.match(/(\d+) (?:\w+ )?days/);
@@ -1679,13 +1696,13 @@ function comparisonBox(item,p) {
       rows.push(['Incremental recognition',recognition.fields.expected ? currency(recognition.fields.expected) : '—','—',glAmount]);
   } else if (id.startsWith('usage:')) {
     if (p.expected_runs && p.expected_runs !== p.billed_runs)
-      rows.push(['Excess runs',p.expected_runs,p.billed_runs || 'No invoice','—']);
+      rows.push(['Excess runs',Number(p.expected_runs).toLocaleString('en-US'),p.billed_runs ? Number(p.billed_runs).toLocaleString('en-US') : 'No invoice','—']);
     if (p.expected_rate && (!p.billed_rate || Number(p.expected_rate) !== Number(p.billed_rate)))
-      rows.push(['Rate / run',currency(p.expected_rate),p.billed_rate ? Math.round(Number(p.billed_rate)*100)+'¢' : 'No invoice','—']);
+      rows.push(['Rate / run',currency(p.expected_rate),p.billed_rate ? '$'+Number(p.billed_rate).toFixed(2) : 'No invoice','—']);
   }
   if (p.expected && Number(p.expected) !== Number(p.stripe))
     rows.push([platform ? 'Platform amount' : 'Usage amount',currency(p.expected),p.stripe === '' ? 'Unavailable' :
-      Math.round(Number(p.stripe)*100).toLocaleString('en-US')+'¢',platform ? '—' : glAmount]);
+      currency(p.stripe),platform ? '—' : glAmount]);
   return rows.length ? buildTable(['Expected vs billed','Contract','Stripe','NetSuite'],rows) : null;
 }
 function findingPanel(item,brief=null,linked=[]) {

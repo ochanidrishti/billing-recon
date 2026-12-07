@@ -159,7 +159,7 @@ def write_run(snapshot, folder, previous_refs=None, baseline_path=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--month', help='Close month as YYYY-MM (default: October 2026 for the demo)')
-    parser.add_argument('--inputs',type=Path,help='Directory of exports or a ZIP (defaults to Billing Battle sample)')
+    parser.add_argument('--inputs',type=Path,help='Directory of exports or a ZIP (defaults to the bundled sample)')
     parser.add_argument('--out',type=Path,default=HERE)
     parser.add_argument('--decisions',type=Path,help='Previously exported decisions.csv')
     parser.add_argument('--trace-baseline',type=Path)

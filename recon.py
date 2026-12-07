@@ -297,4 +297,8 @@ def sample_files():
             if archive:
                 yield archive.name, archive.read_bytes()
                 return
-    raise ValueError('Billing Battle files were not found. Drop their ZIP or the contract files and register.')
+    bundled = HERE / 'demo' / 'october-demo.zip'
+    if bundled.is_file():
+        yield bundled.name, bundled.read_bytes()
+        return
+    raise ValueError('Required export files were not found. Provide the ZIP or the contract files and register.')

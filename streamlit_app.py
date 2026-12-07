@@ -17,6 +17,17 @@ OCTOBER = DEMO / 'october-demo.zip'
 NOVEMBER = DEMO / 'november-demo.zip'
 LOGGER = logging.getLogger(__name__)
 
+PAGE_CSS = """
+<style>
+.block-container{padding-top:2.4rem;padding-bottom:2rem;max-width:1280px}
+#MainMenu,footer,[data-testid="stToolbar"],[data-testid="stAppDeployButton"],
+[data-testid="stDecoration"]{display:none!important;visibility:hidden}
+h1{letter-spacing:-.5px;margin-bottom:.2rem}
+.purpose{font-size:1.1rem;line-height:1.5;margin:.2rem 0 .5rem}
+.fine{color:#5a6f66;font-size:.92rem;line-height:1.5;margin:0 0 .35rem}
+</style>
+"""
+
 
 def run_workpaper(source, month, output):
     result = subprocess.run(
@@ -38,34 +49,50 @@ def sample_workpaper(month, filename, archive, template_hash):
         return run_workpaper(source, month, folder / 'results')
 
 
-st.set_page_config(page_title='Billing Recon', layout='wide')
+st.set_page_config(page_title='Billing Recon', layout='wide', initial_sidebar_state='collapsed')
+st.markdown(PAGE_CSS, unsafe_allow_html=True)
+
 st.title('Billing Recon')
-st.markdown('Compare **expected charges from contracts and usage** with **Stripe invoices** and '
-            '**NetSuite postings**. Review billing gaps, their accounting impact, and the source evidence.')
+st.markdown('<p class="purpose"><strong>Check what customers should have been billed against what was '
+            'billed, and see what changes the books.</strong></p>', unsafe_allow_html=True)
+st.markdown('<p class="fine">A month-end reconciliation workflow for a fictional software company: '
+            '30 customers, October 2026. Contracts and usage become expected billing, compared with '
+            'Stripe invoices and NetSuite postings. Every proposed correction traces to its source. '
+            'All data is fictional.</p>', unsafe_allow_html=True)
+st.markdown('<p class="fine"><strong>How to use it:</strong> open a case on the left, read why it differs '
+            'and what to do, record a decision, then use Draft journals to export the entries.</p>',
+            unsafe_allow_html=True)
+
+stage = st.container()
 
 november_archive = NOVEMBER.read_bytes()
-st.download_button('Download November sample', november_archive, NOVEMBER.name,
-                   'application/zip', on_click='ignore')
-uploaded = st.file_uploader('Drop the November sample ZIP here to run it', type=['zip'])
-
 month, source, archive = DEMO_MONTH, OCTOBER, OCTOBER.read_bytes()
 download_name = 'Titanic.html'
-if uploaded is not None:
-    if uploaded.size == len(november_archive) and uploaded.getvalue() == november_archive:
-        month, source, archive = '2026-11', NOVEMBER, november_archive
-        download_name = 'billing-recon-november.html'
-    else:
-        st.error('Use the November sample ZIP linked above.')
+
+with st.expander('Run a second month: November sample'):
+    st.write('Runs one customer through the same engine. The demo accepts only this sample file.')
+    st.download_button('Download November sample', november_archive, NOVEMBER.name,
+                       'application/zip', on_click='ignore')
+    uploaded = st.file_uploader('Then drop the downloaded ZIP here', type=['zip'])
+    if uploaded is not None:
+        if uploaded.size == len(november_archive) and uploaded.getvalue() == november_archive:
+            month, source, archive = '2026-11', NOVEMBER, november_archive
+            download_name = 'billing-recon-november.html'
+        else:
+            st.warning('The demo accepts only the November sample ZIP above. October results are shown.')
 
 try:
     template_hash = sha256((HERE / 'dashboard.html').read_bytes()).hexdigest()
     html = sample_workpaper(month, source.name, archive, template_hash)
 except (RuntimeError, subprocess.TimeoutExpired):
-    st.error('The sample could not load. Try again shortly.')
+    st.error('The sample could not load. Please refresh the page and try again.')
     st.stop()
 
-st.download_button('Download dashboard', html, download_name, 'text/html', on_click='ignore')
+# Embedded view: hide the saved-file notice and the repeated brand name.
+embedded = (html.replace('id="savedRunNote"', 'id="savedRunNote" style="display:none"')
+                .replace('<body>', '<body class="embedded">', 1))
+with stage:
+    st.iframe(embedded, height=1100, alt='Billing reconciliation workpaper')
 
-# The local-app notice only applies when the HTML is opened as a saved file.
-html = html.replace('id="savedRunNote"', 'id="savedRunNote" style="display:none"')
-st.iframe(html, height=950, alt='Billing reconciliation workpaper')
+st.download_button('Download this dashboard (HTML)', html, download_name, 'text/html', on_click='ignore')
+st.caption('Fictional data. Built to show how a reconciliation workflow can keep every number traceable.')
