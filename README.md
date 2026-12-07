@@ -4,16 +4,13 @@ Billing Recon compares expected billing from contract terms and validated produc
 
 ## Use the app
 
-The original simulated October close is loaded when the app opens. Switch to **November** for the Meridian follow-up example, or download either sample to see the expected file layout.
+The public app opens on **October results**. Select **Run November sample** to run the supplied Meridian example. Download either sample to inspect the expected export format.
 
-1. Open **Reconcile your own exports**, select any date in the service month, and upload a ZIP or the individual exports.
-2. Select **Run reconciliation**. Fix any required-input errors listed in the banner or Controls before using the totals.
-3. Open a case in **Review & Close**. Read why it was flagged, the proposed billing fix, the close-month accounting effect, and the next step. **Open** reveals the source proof. **More** shows calculations, checks, journal lines, and messages. Export decisions to keep a reviewer record.
+Open a case in **Review & Close** to see the billing difference, its accounting effect, and supporting evidence. **Open** reveals the source rows. **More** shows calculations, checks, and journal lines.
 
 ## Required exports
 
-This app expects the export layout below. A supported file type alone is insufficient.
-Upload one complete set for the same customers and close. Keep the source IDs as exported.
+The local reconciliation engine expects the export layout below. Supply one complete set for the same customers and close. Keep the source IDs as exported.
 
 | Export group | What Billing Recon matches |
 | --- | --- |
