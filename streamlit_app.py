@@ -1,4 +1,5 @@
 """Streamlit entry point for Billing Recon."""
+from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import logging
@@ -28,8 +29,8 @@ def run_workpaper(source, month, output):
 
 
 @st.cache_data(show_spinner=False)
-def sample_workpaper(month, filename, archive):
-    """Cache only the published demo data, using the archive bytes as the version."""
+def sample_workpaper(month, filename, archive, template_hash):
+    """Cache only the published demo data, using both the archive and dashboard version."""
     with TemporaryDirectory() as temp:
         folder = Path(temp)
         source = folder / filename
@@ -54,7 +55,8 @@ if period == 'November':
 else:
     st.caption('October close · Original simulated customer data')
 try:
-    html = sample_workpaper(month, source.name, archive)
+    template_hash = sha256((HERE / "dashboard.html").read_bytes()).hexdigest()
+    html = sample_workpaper(month, source.name, archive, template_hash)
 except (RuntimeError, subprocess.TimeoutExpired):
     st.error('The sample could not load. Try again shortly.')
     st.stop()
