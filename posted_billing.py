@@ -176,7 +176,7 @@ def posted_billing(tables, messages, validated):
             continue
         if (f['Posting Period']==CURRENT_LABEL or
                 f['Posting Period']==NEXT_LABEL and
-                (f['Document Number'].startswith('RC-261101-') and f['Document Number'].endswith('-U')
+                (f['Document Number'].startswith(f'RC-{END:%y%m%d}-') and f['Document Number'].endswith('-U')
                  or f'{CURRENT_MONTH}-service' in f['Memo'])):
             remaining[f['Internal ID']].append(r)
     for records in remaining.values():

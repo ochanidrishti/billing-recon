@@ -6,7 +6,7 @@ Billing Recon compares expected billing from contract terms and validated produc
 
 Select **Try October sample** to run the fictional October Billing Battle close, or [download the sample exports](demo/october-demo.zip) to see the expected file layout.
 
-1. Open the Streamlit app, select any date in the service month, and upload a ZIP or the individual exports.
+1. Open **Reconcile your own exports**, select any date in the service month, and upload a ZIP or the individual exports.
 2. Select **Run reconciliation**. Fix any required-input errors listed in the banner or Controls before using the totals.
 3. Open a case in **Review & Close**. Read why it was flagged, the proposed billing fix, the close-month accounting effect, and the next step. **Open** reveals the source proof. **More** shows calculations, checks, journal lines, and messages. Export decisions to keep a reviewer record.
 
@@ -29,7 +29,7 @@ See the [required CSV filenames and columns](input_checks.py) and [contract regi
 
 ## Run locally or deploy
 
-Use Python 3.12. Install the packages in `packages.txt` if you need OCR or legacy XLS support.
+Use Python 3.12. Install the packages in `packages.txt` if you need OCR. Excel workbooks are read as data and macros are ignored.
 
 ```sh
 python -m pip install -r requirements.txt

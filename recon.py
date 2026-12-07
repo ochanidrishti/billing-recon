@@ -56,16 +56,15 @@ def read_tables(name, data):
         yield '', csv.reader(io.StringIO(data.decode('utf-8-sig'), newline=''))
         return
     if ext == '.xls':
-        converter = shutil.which('libreoffice') or shutil.which('soffice')
-        if not converter:
-            raise ValueError('Install LibreOffice or export the workbook as XLSX.')
-        with tempfile.TemporaryDirectory() as folder:
-            source = Path(folder) / 'register.xls'
-            source.write_bytes(data)
-            subprocess.run([str(converter), '-env:UserInstallation=' + (Path(folder)/'profile').as_uri(),
-                            '--headless','--convert-to','xlsx','--outdir',folder,str(source)],
-                           capture_output=True, check=True, timeout=40)
-            data = source.with_suffix('.xlsx').read_bytes()
+        import xlrd
+
+        workbook = xlrd.open_workbook(file_contents=data)
+        for sheet in workbook.sheets():
+            rows = (tuple(xlrd.xldate_as_datetime(cell.value,workbook.datemode)
+                          if cell.ctype == xlrd.XL_CELL_DATE else cell.value
+                          for cell in sheet.row(index)) for index in range(sheet.nrows))
+            yield sheet.name, rows
+        return
     workbook = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
     try:
         for sheet in workbook:
