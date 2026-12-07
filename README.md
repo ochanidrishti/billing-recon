@@ -8,7 +8,22 @@ Billing Recon compares expected billing from contract terms and validated produc
 2. Select **Run reconciliation**. Fix any required-input errors listed in the banner or Controls before using the totals.
 3. Open a case in **Review & Close**. Read why it was flagged, the proposed billing fix, the close-month accounting effect, and the next step. **Open** reveals the source proof. **More** shows calculations, checks, journal lines, and messages. Export decisions to keep a reviewer record.
 
-Include executed contracts and amendments, the contract register, Salesforce accounts, product account mapping, usage and daily batch controls, Stripe invoices and credit notes with their line exports, NetSuite GL detail, opening balances and revenue plans, and the billing follow-up PDF. Use the month the customer received the service. For example, select October 2026 for October usage invoiced on November 1. Include the prior month-end balances and following-month invoices or postings that cover the selected service month. The app’s **Required exports and how they link** guide lists filenames, headers, and source IDs. Upload only files you are authorized to process on a hosted service. Contest exports and saved workpapers are excluded from this repository.
+## Required exports
+
+This app expects the export layout below. A supported file type alone is insufficient.
+Upload one complete set for the same customers and close. Keep the source IDs as exported.
+
+| Export group | What Billing Recon matches |
+| --- | --- |
+| Executed contracts and contract register | Document ID and contract ID, with the original document ID for amendments. |
+| Salesforce, product mapping and usage | Salesforce account ID → effective product account mapping → product account ID on usage. Daily usage ties to batch ID and service date. |
+| Stripe invoices and credits | Salesforce’s Stripe customer ID → invoice ID → invoice lines. Credit note lines link back to the original invoice line ID. |
+| NetSuite | Salesforce’s NetSuite customer ID and Stripe transaction IDs on GL **External Source ID**. Include GL detail, previous month-end balances and revenue plan detail. |
+| Billing follow-ups | `billing_followups.pdf` provides written approval and exception context. |
+
+Include close-month usage and batch controls, previous month-end opening balances, and any following-month invoices or postings for the selected service month. Stripe export amounts are in cents. The current checks are for USD.
+
+See the [required CSV filenames and columns](input_checks.py) and [contract register columns](recon.py). Upload only files you are authorized to process on a hosted service. Contest exports and saved workpapers are excluded from this repository.
 
 ## Run locally or deploy
 

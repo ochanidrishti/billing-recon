@@ -10,47 +10,19 @@ import sys
 import streamlit as st
 import streamlit.components.v1 as components
 
-from input_checks import COLUMNS
-from recon import REGISTER
-
 HERE = Path(__file__).resolve().parent
 MAX_UPLOAD = 25 * 1024 * 1024
 
 st.set_page_config(page_title='Billing Recon', layout='wide')
 st.title('Billing Recon')
-st.caption('Reconcile signed terms and usage against Stripe billing and NetSuite postings.')
-
-st.markdown('**Before you upload:** Select the month the customer received the service. '
-            'For example, use October 2026 for October usage invoiced on November 1.')
-
-with st.expander('Required exports and how they link'):
-    st.markdown("""
-This app expects the export layout below. A supported file type alone is insufficient.
-Upload one complete set for the same customers and close. Keep the source IDs as exported.
-
-| Export group | What Billing Recon matches |
-| --- | --- |
-| Executed contracts and contract register | Document ID and contract ID, with the original document ID for amendments. |
-| Salesforce, product mapping and usage | Salesforce account ID → effective product account mapping → product account ID on usage. Daily usage ties to batch ID and service date. |
-| Stripe invoices and credits | Salesforce’s Stripe customer ID → invoice ID → invoice lines. Credit note lines link back to the original invoice line ID. |
-| NetSuite | Salesforce’s NetSuite customer ID and Stripe transaction IDs on GL **External Source ID**. Include GL detail, previous month-end balances and revenue plan detail. |
-| Billing follow-ups | `billing_followups.pdf` provides written approval and exception context. |
-
-Include close-month usage and batch controls, previous month-end opening balances, and any following-month invoices or postings for the selected service month. Stripe export amounts are in cents. The current checks are for USD.
-
-**Required filenames and CSV headers**
-""")
-    st.code('\n\n'.join(f'{name}\n{columns}' for name,columns in {
-        'contract_register.csv': ','.join(sorted(REGISTER)), **COLUMNS}.items()),language='text')
-    st.caption('Include executed contract files separately from the register. '
-               'Missing required files or columns are listed in Controls and prevent totals.')
+st.markdown('Find what was overbilled, underbilled, or missing from the ledger.')
 
 with st.form('sources'):
     close = st.date_input('Service month', date(2026, 10, 1),
-                          help='Select any date in the month the service was delivered. The day does not affect the run.')
+                          help='Choose the month the service was delivered. Use October for October usage invoiced in November.')
     files = st.file_uploader('Drop your exports here', type=['zip','csv','pdf','xlsx','xlsm','xls','jpg','jpeg'],
                              accept_multiple_files=True)
-    st.caption('Files are processed on the hosted server. Use sample or sanitized data.')
+    st.caption('[Required exports](https://github.com/ochanidrishti/billing-recon#required-exports) · Use sample or sanitized files.')
     submitted = st.form_submit_button('Run reconciliation', type='primary')
 
 if submitted:
