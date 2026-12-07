@@ -4,7 +4,7 @@ Billing Recon compares expected billing from contract terms and validated produc
 
 ## Use the app
 
-Select **Try October sample** to run a fictional close, or [download the sample exports](demo/october-demo.zip) to see the expected file layout.
+Select **Try October sample** to run the fictional October Billing Battle close, or [download the sample exports](demo/october-demo.zip) to see the expected file layout.
 
 1. Open the Streamlit app, select any date in the service month, and upload a ZIP or the individual exports.
 2. Select **Run reconciliation**. Fix any required-input errors listed in the banner or Controls before using the totals.
@@ -25,7 +25,7 @@ Upload one complete set for the same customers and close. Keep the source IDs as
 
 Include close-month usage and batch controls, previous month-end opening balances, and any following-month invoices or postings for the selected service month. Stripe export amounts are in cents. The current checks are for USD.
 
-See the [required CSV filenames and columns](input_checks.py) and [contract register columns](recon.py). Upload only files you are authorized to process on a hosted service. Contest exports and saved workpapers are excluded from this repository.
+See the [required CSV filenames and columns](input_checks.py) and [contract register columns](recon.py). Upload only files you are authorized to process on a hosted service. The bundled sample contains fictional October reconciliation inputs. The contest instructions and locally saved workpapers are excluded.
 
 ## Run locally or deploy
 
