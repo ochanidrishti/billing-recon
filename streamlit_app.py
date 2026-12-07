@@ -57,13 +57,11 @@ st.caption('October 2026 · 30 fictional customers. Compare contracts and usage 
            'NetSuite postings. Every proposed correction traces to its source.')
 st.caption('Open a case to see why it differs and what to do. Use Draft journals to export the entries.')
 
-stage = st.container()
-
 november_archive = NOVEMBER.read_bytes()
 month, source, archive = DEMO_MONTH, OCTOBER, OCTOBER.read_bytes()
 download_name = 'Titanic.html'
 
-with st.expander('Run a second month: November sample'):
+with st.expander('Try the November sample'):
     st.write('Runs one customer through the same engine. The demo accepts only this sample file.')
     st.download_button('Download November sample', november_archive, NOVEMBER.name,
                        'application/zip', on_click='ignore')
@@ -85,8 +83,7 @@ except (RuntimeError, subprocess.TimeoutExpired):
 # Embedded view: hide the saved-file notice and the repeated brand name.
 embedded = (html.replace('id="savedRunNote"', 'id="savedRunNote" style="display:none"')
                 .replace('<body>', '<body class="embedded">', 1))
-with stage:
-    st.iframe(embedded, height=1100, alt='Billing reconciliation workpaper')
+st.iframe(embedded, height=1100, alt='Billing reconciliation workpaper')
 
 st.download_button('Download this dashboard (HTML)', html, download_name, 'text/html', on_click='ignore')
 st.caption('Fictional data. Built to show how a reconciliation workflow can keep every number traceable.')
