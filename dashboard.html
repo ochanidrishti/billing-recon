@@ -135,7 +135,7 @@ ul{padding-left:20px;margin:6px 0}li{margin:4px 0}.fail-link,#flagsList button,.
   <p class="period" id="periodLabel">October 2026 close</p>
   <div class="review-heading">
     <h1 id="reviewHeading">Review &amp; Close</h1>
-    <div class="actions"><button id="reviewJournals" class="action">Draft journals</button><button id="reviewChecks" class="action">Controls</button></div>
+    <div class="actions"><button id="reviewJournals" class="action">Draft journals</button><button id="reviewChecks" class="action">Reconciliation checks</button></div>
   </div>
 
   <div id="reviewMetrics" class="close-metrics"></div>
@@ -193,14 +193,15 @@ ul{padding-left:20px;margin:6px 0}li{margin:4px 0}.fail-link,#flagsList button,.
 <div id="invoiceTie" hidden></div>
 <div id="closeSummary" hidden></div>
 <div id="closeSwitch" class="tie-control" hidden>
-  <button id="controlsView" class="action">Controls</button>
-  <button id="exportClose" class="action">Export CSV</button><button id="importDecisions" class="action">Import decisions.csv</button><input id="decisionFiles" type="file" accept=".csv" hidden>
+  <button id="controlsView" class="action">Reconciliation checks</button>
+  <button id="exportClose" class="action">Export review CSVs</button><button id="importDecisions" class="action">Import decisions.csv</button><input id="decisionFiles" type="file" accept=".csv" hidden>
   <button id="openItems" class="action">Back to review</button>
-  <button id="proposedEntries" class="action" aria-pressed="false">Proposed journals</button>
-  <button id="downloadEntries" class="action" hidden>Download draft CSV</button>
+  <button id="proposedEntries" class="action" aria-pressed="false">Draft journals</button>
+  <button id="downloadEntries" class="action" hidden>Export draft journals</button>
 </div>
 
 <div class="work-heading"><h1 id="title">Master Contract</h1><strong id="summary"></strong></div>
+<p id="checksIntro" class="muted" hidden>Check whether the source files are complete, usage ties to daily batches, and Stripe activity ties to NetSuite.</p>
 <div class="toolbar work-tools">
   <button class="action" id="layoutToggle" aria-expanded="false" aria-controls="layoutPanel">Change layout</button>
   <button class="action" id="reopenEvidence" hidden>Evidence views</button>
@@ -456,8 +457,11 @@ function render() {
   const isClose = ['journals','controls'].includes(tab);
   const isControls = tab === 'controls';
   syncMissingControl();
-  renderCloseSummary(isClose);
   const isJournals = tab === 'journals';
+  renderCloseSummary(isJournals);
+  el('checksIntro').hidden = !isControls;
+  el('exportClose').hidden = !isControls;
+  el('importDecisions').hidden = !isControls;
   el('closeSwitch').hidden = !isClose;
   el('downloadEntries').hidden = !isJournals;
   el('proposedEntries').setAttribute('aria-pressed',String(isJournals));
@@ -475,7 +479,7 @@ function render() {
   const value = (row,key) => key === 'status' ? row.status : key === 'stripe_gl' ? postingStatus(row) : humanValue(key,row.fields[key] ?? '');
   const query = el('search').value.trim().toLowerCase();
   const filter = el('filter').value;
-  el('title').textContent = isActual ? 'Actual Billing' : isVariance ? 'Summary' : isClose ? (isJournals ? `Proposed ${closeMonth()} journals` : 'Controls') : 'Expected Billing';
+  el('title').textContent = isActual ? 'Actual Billing' : isVariance ? 'Summary' : isClose ? (isJournals ? `Proposed ${closeMonth()} journals` : 'Reconciliation checks') : 'Expected Billing';
   const hasFilters = Object.values(prefs.filters).some(Boolean);
   el('filterToggle').setAttribute('aria-pressed',String(prefs.showFilters));
   el('filterToggle').textContent = hasFilters ? 'Column filters (' + Object.values(prefs.filters).filter(Boolean).length + ')' : 'Column filters';
@@ -1498,10 +1502,10 @@ function exportNamed(name,rows,keys) {
 }
 function decisionForm(item,panel) {
   const finding = item.finding_id;
-  const wrap = make('div');
+  const wrap = make('details',undefined,'detail');
   const prior = decisions.get(finding);
   const state = make('p',prior ? (prior.fingerprint !== panel.fingerprint ? 'Stale: re-review' :
-    prior.decision + ' · ' + prior.reviewer + ' · ' + prior.date) : 'No reviewer decision recorded.');
+    prior.decision + ' · ' + prior.reviewer + ' · ' + prior.date) : 'Record whether the finding is approved, rejected, or needs more information. This saves a review note in the workpaper.');
   state.setAttribute('role','status');
   const form = make('form');
   form.noValidate = true;
@@ -1544,7 +1548,7 @@ function decisionForm(item,panel) {
   };
   const exportButton = make('button','Export decisions.csv','action');
   exportButton.onclick = () => exportNamed('decisions.csv',decisionRows(),decisionColumns);
-  wrap.append(state,form,exportButton);
+  wrap.append(make('summary',prior ? 'Reviewer decision · '+(prior.fingerprint === panel.fingerprint ? prior.decision : 'Stale: re-review') : 'Record reviewer decision'),state,form,exportButton);
   return wrap;
 }
 function buildTable(labels,rows) {
@@ -1605,10 +1609,10 @@ function proofList(records,usage=[],duplicate=[]) {
   if (!items.length) for (const r of all.slice(0,3))
     items.push({label:fileOf(r)+' · row '+r.line,records:[r]});
   for (const item of items) {
-    const row = make('li',item.label);
+    const row = make('li');
     const ref = item.records[0];
-    const open = navigationLink('Open',() => show(item.label,[proofTable(item.records),sourceLink(ref.source)].filter(Boolean)));
-    row.append(' ',open);
+    row.append(navigationLink(item.label,() =>
+      show(item.label,[proofTable(item.records),sourceLink(ref.source)].filter(Boolean))));
     list.append(row);
   }
   return list;
