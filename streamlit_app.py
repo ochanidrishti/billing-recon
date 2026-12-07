@@ -19,10 +19,11 @@ LOGGER = logging.getLogger(__name__)
 
 PAGE_CSS = """
 <style>
-.block-container{padding-top:2.4rem;padding-bottom:2rem;max-width:1280px}
+.block-container{padding-top:1.5rem;padding-bottom:2rem;max-width:1280px}
 #MainMenu,footer,[data-testid="stToolbar"],[data-testid="stAppDeployButton"],
 [data-testid="stDecoration"]{display:none!important;visibility:hidden}
-h1{letter-spacing:-.5px;margin-bottom:.2rem}
+h1{font-size:clamp(1.75rem,4vw,2.5rem);line-height:1.15;letter-spacing:-.025em;padding:.25rem 0}
+.billing-description{max-width:76ch;font-size:1rem;line-height:1.5;margin:0;color:#394f46}
 </style>
 """
 
@@ -47,15 +48,13 @@ def sample_workpaper(month, filename, archive, template_hash):
         return run_workpaper(source, month, folder / 'results')
 
 
-st.set_page_config(page_title='Billing Recon', layout='wide', initial_sidebar_state='collapsed')
+st.set_page_config(page_title='Billing Reconciliation', layout='wide', initial_sidebar_state='collapsed')
 st.html(PAGE_CSS)
 
-st.title('Billing Recon')
-st.markdown('**Check what customers should have been billed against what was billed, '
-            'and see what changes the books.**')
-st.caption('October 2026 · 30 fictional customers. Compare contracts and usage with Stripe invoices and '
-           'NetSuite postings. Every proposed correction traces to its source.')
-st.caption('Open a case to see why it differs and what to do. Use Draft journals to export the entries.')
+st.title('Billing Reconciliation')
+st.html('<p class="billing-description">Match Salesforce customer records, contracts, and usage to '
+        'Stripe invoices and NetSuite postings to flag billing discrepancies and draft journal entries '
+        'backed by source records.</p>')
 
 november_archive = NOVEMBER.read_bytes()
 month, source, archive = DEMO_MONTH, OCTOBER, OCTOBER.read_bytes()
