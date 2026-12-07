@@ -1,0 +1,2052 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Billing Recon</title>
+<style>
+:root{font:12px/1.3 system-ui,sans-serif;color:#181e29;background:#f6f8fa;--line:#dce3eb;--blue:#164b97;--muted:#526071}
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0}main{padding:10px 18px 24px;margin:auto;max-width:1800px}h1,h2,h3,p{margin:0;font:inherit}h1,h2,h3,strong{font-weight:750}h1{color:#142b47;margin-right:auto}
+button,input,select,a{font:inherit}button,a{cursor:pointer}button:disabled{cursor:wait;opacity:.5}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #245da9;outline-offset:2px}
+.top,.toolbar,.upload,.dialog-top,.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.top{min-height:32px;margin-bottom:5px}.tabs{display:flex;gap:4px}.tabs button{border:1px solid transparent;background:transparent;border-radius:5px;color:var(--muted);padding:5px 8px}.tabs button[aria-selected=true]{background:#e7effb;border-color:#c6d7ef;color:#17477d;font-weight:700}
+.toolbar{margin:5px 0}.toolbar input{margin-left:auto}input,select,.action{border:1px solid #c7d2de;border-radius:5px;background:#fff;color:#152f4c;padding:4px 7px}.action{display:inline-block;text-decoration:none}.action:hover{background:#eaf1fa}
+.pass,.fail{font-weight:750}.pass{color:#07532e}.fail{color:#912c24}.muted,.notice{color:var(--muted)}.notice:empty{display:none}.notice{margin:4px 0}
+.upload{margin:0 0 5px;padding:4px 7px;border:1px dashed #b9c8d9;border-radius:5px;background:#fbfdff}.upload.active{background:#e7effb}.upload{position:relative;justify-content:center;min-height:52px}.upload:focus-within{outline:2px solid #17477d;outline-offset:2px}.upload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.grid{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:#fff}table{width:100%;border-spacing:0;border-collapse:separate;font:inherit}th,td{text-align:left;padding:0 5px;border-bottom:1px solid #e6ebf1;vertical-align:middle}th{background:#eef2f7;color:#23374e;font-weight:750;padding:3px 5px;white-space:nowrap}tbody tr:nth-child(even){background:#f9fbfd}tbody tr:hover{background:#edf4ff}tbody tr:last-child td{border-bottom:0}
+.data-grid{table-layout:fixed}.data-grid th{white-space:normal;overflow-wrap:anywhere}.data-grid td{white-space:nowrap;overflow:hidden}.data-grid .cell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cell{display:block;width:100%;background:none;border:0;color:inherit;text-align:left;font:inherit;line-height:15px;padding:2px 0;min-height:19px;min-width:12px;font-variant-numeric:tabular-nums}.cell:hover{color:var(--blue);text-decoration:underline;text-underline-offset:2px}.cell.pass,.cell.fail{font-weight:750}.cell.pass{color:#07532e}.cell.fail{color:#912c24}.cell.multiple{white-space:normal;overflow-wrap:anywhere}
+ul{padding-left:20px;margin:6px 0}li{margin:4px 0}.fail-link,#flagsList button,.flag-list button{background:none;border:0;padding:0;text-align:left;text-decoration:underline;color:#912c24;font-weight:750}
+#flagsPane{position:fixed;inset:0 0 0 auto;width:min(410px,96vw);background:white;z-index:5;border-left:1px solid #b9c8d9;box-shadow:-4px 0 22px #23374e29;padding:13px 15px;overflow:auto}
+#flagsPane header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:7px;border-bottom:1px solid var(--line)}#flagsList{margin-top:9px}#flagsList li{margin:7px 0}
+.dialog-top{justify-content:space-between;align-items:start;padding:11px 13px;border-bottom:1px solid var(--line);background:#eef4fa}.dialog-top h2{font-size:14px;overflow-wrap:anywhere}.detail{margin:9px 0}.detail h3{margin:0 0 3px}.detail .actions{margin:4px 0}.detail td,.detail th{padding:3px 6px;white-space:normal;overflow-wrap:anywhere}.detail .chosen{background:#e0ebff}.detail .horizontal th,.detail .horizontal td{white-space:nowrap}.detail .horizontal table{width:max-content;min-width:100%}.detail pre{font:inherit;line-height:1.5;white-space:pre-wrap;margin:4px 0 0}.detail .grid{max-height:235px;overflow:auto}.detail .grid thead th{position:sticky;top:0}.formula{background:#eef4ff;padding:6px 7px;border-radius:4px;margin:7px 0;color:#133d74;font-variant-numeric:tabular-nums}
+@media(max-width:800px){main{padding:7px}.data-grid{min-width:1120px}.toolbar input{margin-left:0}}
+
+.top{padding:5px 0 9px;border-bottom:1px solid var(--line);margin-bottom:9px;gap:22px}
+.brand{display:flex;align-items:center;gap:7px;font-weight:780;white-space:nowrap;color:#183b32}
+.brand:before{content:'';width:10px;height:10px;background:#276b55;transform:rotate(45deg);border-radius:2px}
+.tabs button{padding:6px 9px}.tabs button[aria-selected=true]{background:#e2eee9;color:#1a533f;border-color:#c6ded3}
+#reviewView{max-width:1260px;margin:27px auto 0;color:#1f2f2a}
+#reviewView h1{font-size:29px;font-weight:760;letter-spacing:-.7px;margin:3px 0 17px;color:#172d25}
+.period{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:#54685f;font-weight:740}
+.review-stages{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}.review-controls{margin-top:14px;color:#40564d}.review-controls summary{cursor:pointer}
+.stage{display:flex;align-items:center;text-align:left;gap:5px 8px;padding:5px 8px;background:#fff;color:#253b33;border:1px solid #d8e2dd;border-radius:5px}
+.stage:hover,.review-item:hover{border-color:#7aa593;background:#f6fbf8}
+.stage b,.stage span{font-weight:700}.stage b{border-left:1px solid #d8e2dd;padding-left:7px}
+.review-workspace{display:grid;grid-template-columns:minmax(275px,.97fr) minmax(365px,1.03fr);gap:14px;align-items:start}
+.review-panel{background:#fff;border:1px solid #d8e2dd;border-radius:9px;min-width:0;overflow:hidden}
+.review-panel-head{display:flex;justify-content:space-between;align-items:center;padding:13px 14px;border-bottom:1px solid #e2ebe6;gap:10px}
+.review-panel-head h2{font-size:14px}.review-panel-head span{color:#51685e}.review-list{display:grid;gap:4px;padding:8px}.queue-group{margin:4px 3px 1px;color:#50685c;font-weight:750}.queue-group:not(:first-child){margin-top:9px}
+.review-item{display:block;width:100%;text-align:left;border:1px solid #e4ebe7;border-radius:7px;padding:10px 11px;background:white;color:#1f2f2a}
+.review-item[aria-pressed=true]{border-color:#5f907a;background:#eff7f3}
+.review-item p{margin:4px 0 0;color:#40564d}.review-item strong{display:block;font-size:13px;margin-top:5px}
+.review-tag{display:inline-block;padding:3px 6px;border-radius:4px;font-weight:730;color:#643b09;background:#f8ebd5}
+.review-tag.blocked{color:#842d23;background:#f9e4df}.review-tag.pass{color:#0d5433;background:#e3f3e9}
+.review-detail{padding:15px;min-height:180px}.review-detail h2{font-size:17px;line-height:1.3;margin:7px 0}.review-detail p{margin:6px 0;color:#394f46;font-size:13px;line-height:1.5}
+.review-next{border-left:3px solid #79a593;background:#eff6f2;padding:8px 10px;margin:13px 0}.review-next p{margin:3px 0 0}
+.review-detail .action{padding:6px 9px}.review-detail .primary-action{background:#28674f;border-color:#28674f;color:#fff;font-weight:700}.review-detail .primary-action:hover{background:#1d513e}
+.data-grid tr.flagged td{background:#fff5ee}.data-grid tr.flagged:hover td{background:#fbe9dd}.cell.fail{background:#f8e1d9;border-radius:4px;padding-left:4px}
+@media(max-width:750px){.review-workspace{grid-template-columns:1fr}.review-stages{grid-template-columns:1fr}.top{gap:7px}}
+
+#appShell{display:grid;grid-template-columns:minmax(0,1fr);max-width:2100px;margin:auto}
+#appShell.with-evidence{grid-template-columns:minmax(0,1fr) clamp(390px,37vw,610px)}
+#appShell.evidence-wide{grid-template-columns:minmax(280px,1fr) min(65vw,1050px)}
+#appShell main{width:100%;min-width:0}
+#drill{position:sticky;top:0;align-self:start;height:100vh;height:100dvh;display:flex;flex-direction:column;background:white;border-left:1px solid #a8bacb;min-width:0}
+#evidence{display:grid;grid-template-columns:minmax(0,1fr);overflow:hidden;flex:1;min-height:0} #evidence.compare{grid-template-columns:repeat(2,minmax(0,1fr))}.evidence-view{padding:8px 13px 12px;min-width:0;overflow:auto}.evidence-view + .evidence-view:not([hidden]){border-left:1px solid #d3e0eb}
+#workGrid{height:auto;max-height:calc(100dvh - 125px);overflow:auto;border-radius:3px}
+#workGrid .data-grid{min-width:var(--table-width,0);table-layout:fixed}
+#workGrid thead th{position:sticky;top:0;z-index:2;border-right:1px solid #dce5ed;padding:0 4px;background:#e9eff5;color:#21354a}
+#workGrid tbody td{border-right:1px solid #e7edf3}
+#workGrid tbody tr.selected td{background:#dceafb}
+#workGrid .header-sort{background:none;border:0;font-weight:750;color:inherit;padding:4px 0;text-align:left;width:100%;min-height:23px;overflow-wrap:anywhere}
+#workGrid thead th[aria-sort=ascending] .header-sort:after{content:' ↑';color:#19588c}
+#workGrid thead th[aria-sort=descending] .header-sort:after{content:' ↓';color:#19588c}
+#workGrid .column-filter{width:100%;min-width:0;margin:0 0 3px;padding:2px 3px;font-size:11px;border-radius:2px}
+.work-heading{display:flex;align-items:baseline;gap:8px;margin:4px 0;color:#223a51}.work-heading h1{margin:0;font-size:14px}
+.work-tools{background:#edf3f9;border:1px solid #d8e3ee;border-bottom:0;border-radius:3px 3px 0 0;padding:5px;margin:0}
+.work-tools .action[aria-expanded=true],.work-tools .action[aria-pressed=true]{background:#dceaf8;border-color:#9cb7d4}
+#layoutPanel{background:#f7faff;border:1px solid #c6d7e6;padding:8px;margin-bottom:5px}
+#layoutPanel header{display:flex;justify-content:space-between;gap:8px;align-items:center}
+#layoutItems{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:4px;margin-top:6px}
+.layout-item{display:flex;align-items:center;gap:4px;padding:3px 4px;background:white;border:1px solid #e0e8f1;border-radius:3px}
+.layout-item label{display:flex;align-items:center;gap:3px;flex:1}.layout-item input{margin:0}
+.layout-item button{min-width:20px;padding:1px 3px}
+@media(max-width:800px){#appShell.with-evidence,#appShell.evidence-wide{grid-template-columns:minmax(0,1fr)}#drill{position:fixed;top:auto;bottom:0;left:0;right:0;height:61dvh;z-index:8;border:1px solid #a8bacb;box-shadow:0 -4px 18px #203b552b}#appShell.evidence-wide #drill{height:86dvh}#appShell.with-evidence main{padding-bottom:62dvh}}
+
+.evidence-tabs{display:flex;gap:4px;overflow:auto;padding:5px;border-bottom:1px solid #d3e0eb;background:#f6f9fc}.evidence-tab{display:flex;white-space:nowrap;border:1px solid #d7e1ec;border-radius:4px;background:#fff;align-items:center}.evidence-tab.active{background:#dceaf8;border-color:#9cb7d4}.evidence-tab button{border:0;background:none;color:#21354a;padding:4px 6px}.evidence-tab .view-name{max-width:180px;overflow:hidden;text-overflow:ellipsis}.evidence-tab .view-close{font-size:14px;line-height:1}
+#appShell.with-evidence.evidence-compare{grid-template-columns:minmax(260px,1fr) min(70vw,1250px)}
+#invoiceTie{display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;padding:7px 8px;background:#edf3f9;border:1px solid #d8e3ee;margin:0 0 5px}
+#invoiceTie small{width:100%;font:inherit;color:#526071}.tie-control{display:flex;gap:4px}.tie-control button[aria-pressed=true]{background:#dceaf8;border-color:#9cb7d4}
+@media(max-width:800px){#appShell.with-evidence.evidence-compare{grid-template-columns:minmax(0,1fr)}#evidence.compare{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr))}}
+
+.rules-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.rules-body{padding:10px 13px}.rules-body label{display:inline-block;margin:4px 6px 4px 0;font-weight:700}.rules-body textarea,.rules-body pre{display:block;width:100%;height:65vh;margin:5px 0;padding:8px;border:1px solid var(--line);border-radius:4px;color:#1b2c40;background:#f9fbfd;font:12px/1.5 ui-monospace,monospace;overflow:auto}.rules-body textarea{resize:vertical;white-space:pre-wrap}.rules-body pre{white-space:pre}.rules-body select{max-width:100%}#usageSwitch,#closeSwitch{padding:5px 0}
+@media(max-width:850px){.rules-workspace{grid-template-columns:minmax(0,1fr)}.rules-body textarea,.rules-body pre{height:45vh}}
+.review-fact{margin:12px 0}.review-fact h3{color:#263e34}.review-fact ul{margin:4px 0;color:#394f46;font-size:13px}.review-detail .review-next{margin:12px 0}.review-item .queue-impact{color:#4b6056;font-size:12px;margin-top:2px}.review-item .review-tag{float:right;margin-left:5px}.review-item strong{margin-top:1px}
+
+
+.review-search{padding:6px 8px;border-bottom:1px solid #e2ebe6}.review-search input{width:100%}.review-finding{padding:0}.review-finding section{padding:8px 12px;border-bottom:1px solid #e3eaf0}.review-finding h3{margin:0 0 4px}.review-finding table{font-size:12px}.review-finding th,.review-finding td{padding:3px 5px}.review-finding details{max-width:100%}.review-finding summary{cursor:pointer}.finding-refs{display:flex;gap:4px;align-items:center;flex-wrap:wrap;color:#526071;overflow-wrap:anywhere}.finding-ref{display:inline-flex;align-items:center;gap:3px;max-width:100%;overflow-wrap:anywhere}.finding-ref button{padding:1px 3px}.finding-mismatch{background:#fff0ea;color:#842d23;font-weight:700}.review-finding form{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:5px;margin-top:7px}.review-finding form label{display:grid;gap:2px}.review-finding textarea{min-height:45px}.review-finding .decision-note{grid-column:1/-1}
+#closeSummary{padding:6px;background:#edf3f9;border:1px solid #d8e3ee;margin-bottom:4px}.close-metrics{display:flex;flex-wrap:wrap;gap:5px 14px}#closeSummary p{margin-top:4px}.check-line{display:flex;gap:6px;margin:4px 0}.check-line b{white-space:nowrap}
+.mapping-diagram{max-width:1250px;margin:10px auto;display:grid;gap:10px}
+.mapping-flow{display:grid;grid-template-columns:minmax(0,1fr) 26px minmax(0,1.06fr) 26px minmax(0,1fr);align-items:stretch;gap:5px}
+.mapping-node{background:white;border:1px solid var(--line);border-radius:6px;padding:10px;min-width:0;overflow-wrap:anywhere}
+.mapping-node h2{margin:0 0 6px;font-size:13px}.mapping-node p{margin:0 0 5px}.mapping-node ul{padding-left:16px;margin:4px 0}
+.mapping-node.output{background:#eff7f3;border-color:#cadfd3}.mapping-arrow{display:grid;place-items:center;color:#376754;font-size:20px}
+.mapping-node .action{margin-top:4px}.review-brief dl{display:grid;grid-template-columns:minmax(80px,125px) minmax(0,1fr);gap:5px 9px;margin:5px 0}
+.review-brief dt{font-weight:750;color:#263e34}.review-brief dd{margin:0;color:#394f46}.review-brief code{font:inherit;color:#526071}.review-sources{margin:5px 0;color:#526071;overflow-wrap:anywhere}
+@media(max-width:725px){.tabs{flex-wrap:wrap;min-width:0}.mapping-flow{grid-template-columns:minmax(0,1fr)}.mapping-arrow{transform:rotate(90deg);height:22px}.review-brief dl{grid-template-columns:1fr;gap:2px}.review-brief dd{margin-bottom:5px}}
+.drill-next{margin:5px 0 8px;padding:5px 8px;background:#eef5f1;border-left:2px solid #91b4a2}.review-brief dl dd{margin-bottom:2px}.review-finding details.detail{padding:5px 12px}
+#reconViews{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:6px 0;margin-bottom:3px}
+#supportChecks{margin:4px 0;align-items:center;flex-wrap:wrap}#supportChecks a{margin-left:6px}#reconViews strong{margin-right:7px}.cell[title="Tied"]{color:#216246;font-weight:700}.cell[title="GL check flagged"]{color:#842d23;font-weight:700}
+.review-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.review-list{display:block;padding:0}.review-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;border:0;border-left:3px solid transparent;border-bottom:1px solid #e4ebe7;border-radius:0;padding:9px 11px}
+.review-item[aria-pressed=true]{border-left-color:#5f907a;border-bottom-color:#e4ebe7}
+.review-item .queue-impact{grid-column:1/-1;margin:0;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.queue-amount{font-variant-numeric:tabular-nums;color:#51685e;font-size:12px}.queue-section summary,.queue-empty{padding:9px 12px}.queue-section summary{cursor:pointer;color:#40564d;border-bottom:1px solid #e4ebe7}
+.input-alert{padding:8px;border:1px solid #e6bcae;background:#fff4ee;color:#842d23;margin:6px 0}#reviewMetrics{padding:8px 0;color:#253b33}#reviewCoverage{margin:3px 0 9px}
+.case-facts{display:grid;grid-template-columns:85px 1fr;gap:3px 8px;margin:4px 0 8px}.case-facts dt{font-weight:700}.case-facts dd{margin:0}
+.quick-proof{padding-left:18px;margin:6px 0}.quick-proof li{margin:2px 0}
+.review-finding form{grid-template-columns:1fr 1fr 1.3fr;align-items:end}.review-finding .decision-note{grid-column:auto}.review-finding textarea{min-height:28px}
+#ruleIndex,#ruleCoverage{margin:14px 0}#ruleIndex p,#ruleCoverage p{margin:3px 0}
+#monthPicker{display:inline-flex;align-items:center;gap:7px;margin:2px 0 5px}
+#monthPicker[hidden]{display:none}
+</style>
+</head>
+<body>
+<div id="appShell">
+<main>
+<div class="top">
+  <span class="brand">Billing Recon</span>
+  <nav class="tabs" aria-label="Reconciliation views">
+    <button id="tabReview" aria-selected="true">Review &amp; Close</button>
+    <button id="tabRecon" aria-selected="false">Billing Reconciliation</button>
+    <button id="tabRules" aria-selected="false">Rules</button>
+  </nav>
+
+</div>
+<label id="monthPicker">Close month <input type="month" id="closeMonth" value="2026-10" required></label>
+<section class="upload" id="upload" aria-label="Source files">
+  <span id="uploadText">Drop ZIP, CSV, PDF, Excel or JPG files here</span>
+  <input id="files" type="file" multiple accept=".zip,.csv,.pdf,.xlsx,.xlsm,.xls,.jpg,.jpeg" aria-labelledby="uploadText">
+</section>
+<p id="savedRunNote" class="notice muted" hidden>Saved results. To process new files, launch <strong>Open Billing Recon.command</strong> from this folder.</p>
+<p class="notice" id="notice" role="status"></p>
+<p class="input-alert" id="inputAlert" role="alert" hidden></p>
+<section id="reviewView" aria-labelledby="reviewHeading">
+  <p class="period" id="periodLabel">October 2026 close</p>
+  <div class="review-heading">
+    <h1 id="reviewHeading">Review &amp; Close</h1>
+    <div class="actions"><button id="reviewJournals" class="action">Draft journals</button><button id="reviewChecks" class="action">Controls</button></div>
+  </div>
+
+  <div id="reviewMetrics" class="close-metrics"></div>
+  <p id="reviewCoverage"></p>
+  <div class="review-workspace">
+    <section class="review-panel" aria-labelledby="queueTitle">
+      <header class="review-panel-head"><h2 id="queueTitle">Needs attention</h2><span id="queueCount"></span></header>
+      <div class="review-search"><input id="reviewSearch" type="search" placeholder="Search accounts or IDs" aria-label="Search findings"></div>
+      <div id="reviewList" class="review-list"></div>
+    </section>
+    <section class="review-panel review-detail" id="reviewDetail" aria-label="Selected finding" aria-live="polite"></section>
+  </div>
+  <details class="review-controls">
+    <summary>Reconciliation check summary</summary>
+    <div id="reviewStages" class="review-stages" aria-label="Reconciliation status"></div>
+  </details>
+</section>
+<section id="rulesView" aria-labelledby="rulesHeading" hidden>
+  <div class="work-heading"><h1 id="rulesHeading">Rules</h1></div>
+  <section class="mapping-diagram" aria-label="Source files, joins and billing outputs" id="mappingDiagram"></section>
+  <div id="ruleIndex"></div>
+  <div id="ruleCoverage"></div>
+  <div class="rules-workspace">
+    <section class="review-panel" aria-label="Editable rules and constraints">
+      <header class="review-panel-head"><h2>Rules and constraints</h2>
+        <button id="rulesDownload" class="action">Download editable trail</button>
+      </header>
+      <div class="rules-body">
+        <p class="muted">Edits are saved in this browser. The Python scripts are the executable rules.</p>
+        <label for="rulesText">Review documentation</label>
+        <textarea id="rulesText" spellcheck="false"></textarea>
+        <p id="rulesSaveStatus" role="status" class="muted"></p>
+      </div>
+    </section>
+    <section class="review-panel" aria-label="Python used for each tab">
+      <header class="review-panel-head"><h2>Python by tab</h2>
+        <button class="action" id="scriptDownload">Download script</button>
+      </header>
+      <div class="rules-body">
+        <label for="scriptTab">Dashboard tab</label><select id="scriptTab"></select>
+        <label for="scriptName">Python file</label><select id="scriptName"></select>
+        <pre id="scriptText" tabindex="0"></pre>
+      </div>
+    </section>
+  </div>
+</section>
+<section id="tableView" hidden>
+<div id="reconViews" class="tie-control" hidden aria-label="Billing reconciliation views">
+  <strong>Billing Reconciliation</strong>
+  <button id="tabVariance" class="action" aria-pressed="true">Summary</button>
+  <button id="tabBilling" class="action" aria-pressed="false">Expected Billing</button>
+  <button id="tabActual" class="action" aria-pressed="false">Actual Billing</button>
+</div>
+<div id="supportChecks" class="tie-control" hidden></div>
+<div id="invoiceTie" hidden></div>
+<div id="closeSummary" hidden></div>
+<div id="closeSwitch" class="tie-control" hidden>
+  <button id="controlsView" class="action">Controls</button>
+  <button id="exportClose" class="action">Export CSV</button><button id="importDecisions" class="action">Import decisions.csv</button><input id="decisionFiles" type="file" accept=".csv" hidden>
+  <button id="openItems" class="action">Back to review</button>
+  <button id="proposedEntries" class="action" aria-pressed="false">Proposed journals</button>
+  <button id="downloadEntries" class="action" hidden>Download draft CSV</button>
+</div>
+
+<div class="work-heading"><h1 id="title">Master Contract</h1><strong id="summary"></strong></div>
+<div class="toolbar work-tools">
+  <button class="action" id="layoutToggle" aria-expanded="false" aria-controls="layoutPanel">Change layout</button>
+  <button class="action" id="reopenEvidence" hidden>Evidence views</button>
+  <button class="action" id="filterToggle" aria-pressed="false">Column filters</button>
+  <button class="action" id="clearFilters" hidden>Clear filters</button>
+
+  <input type="search" id="search" placeholder="Search rows" aria-label="Search rows">
+  <select id="filter" aria-label="Result filter"><option value="">All results</option><option value="review">Needs review</option><option>Pass</option><option>Fail</option><option>Unresolved</option></select>
+</div>
+<section id="layoutPanel" aria-label="Column layout" hidden>
+  <header><strong>Columns</strong><button class="action" id="resetLayout">Restore default layout</button></header>
+  <div id="layoutItems"></div>
+</section>
+<div class="grid" id="workGrid" tabindex="0" aria-labelledby="title"><table class="data-grid"><colgroup id="widths"></colgroup><thead id="head"></thead><tbody id="body"></tbody></table></div>
+</section>
+<aside id="flagsPane" aria-labelledby="flagsTitle" hidden>
+  <header><h2 id="flagsTitle">Flagged items</h2><button class="action" id="flagsClose">Close</button></header>
+  <ul id="flagsList"></ul>
+</aside>
+</main>
+<aside id="drill" aria-labelledby="drillTitle" hidden>
+  <header class="dialog-top">
+    <div><span class="muted">Evidence</span><h2 id="drillTitle" tabindex="-1"></h2></div>
+    <div class="actions">
+      <button class="action" id="drillCompare" aria-pressed="false" disabled>Compare views</button>
+      <button class="action" id="drillExpand" aria-pressed="false">Expand</button>
+      <button class="action" id="drillClose">Close</button>
+    </div>
+  </header>
+  <nav id="evidenceTabs" class="evidence-tabs" aria-label="Open evidence views"></nav>
+  <div id="evidence"></div>
+</aside>
+</div>
+<!-- SAVED_RUN -->
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const closeMonth = () => snapshot?.period?.name || 'October';
+const nextMonth = () => snapshot?.period?.next_name || 'November';
+function make(tag,text,cls) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+}
+const master = [
+  ['status','Result'],['customer_name','Account name'],['document_id','Document ID'],['contract_id','Contract ID'],
+  ['supersedes_document_id','Original document ID'],['subscription_fee','Subscription Fee'],
+  ['Billing_type','Subscription Billing'],['included_runs','Included Workflows/Month'],
+  ['overage_fee_per_run','Overage Fee/Run'],['effective_from','Effective From'],['effective_to','Effective To'],
+  ['signed_at','Signed At'],['billing_loaded_at','Billing Loaded At'],['salesforce_account_id','Salesforce Account ID'],
+  ['approval_reference','Approval Reference']
+];
+const billing = [
+  ['status','Result'],['customer_name','Account name'],['document_id','Document ID'],['product_account_id','Product Account ID'],
+  ['month','Monthly'],['total_usage','Total Usage'],['included_runs','Included Workflows/Month'],
+  ['subscription_fee','Subscription Fee'],['Billing_type','Subscription Billing'],
+  ['excess_runs','Excess Runs'],['overage_fee_per_run','Overage Fee/Run'],['overage_billing','Excess Workflow Billing'],
+  ['total_billing','Total Billing'],['approval_reference','Approval Reference']
+];
+const varianceColumns = [
+  ['status','Result'],['customer_name','Account name'],['document_id','Document ID'],
+  ['activity','Activity'],['expected','Expected (USD)'],['recorded','Recorded (USD)'],['difference','Expected less recorded (USD)'],
+  ['stripe_gl','Stripe to NetSuite']
+];
+const actualColumns = [
+  ['status','Result'],['customer_name','Account name'],['number','Transaction number'],
+  ['posting_date','Posting date'],['activity','Activity'],['stripe_amount','Stripe (USD)'],
+  ['gl_amount','NetSuite GL (USD)'],['difference','Stripe less GL (USD)']
+];
+const usageColumns = [
+  ['status','Result'],['service_date','Service date'],['batch_id','Batch ID'],
+  ['tie_status','Batch tie-out'],['usage_records','Usage records'],['control_records','Control records'],
+  ['usage_units','Usage runs'],['control_units','Control runs'],['unit_difference','Run difference'],
+  ['unassigned_units','Unassigned runs']
+];
+const closeColumns = [
+  ['finding_id','Finding ID'],['status','Status'],['customer_name','Account name'],['document_id','Document ID'],['classification','Classification'],
+  ['owning_team','Owning team'],['approval_status','Approval status'],['correction_status','Already corrected?'],
+  ['revenue_impact','Close-month revenue'],['action','Reviewer action']
+];
+const journalColumns = [
+  ['finding_id','Finding ID'],['status','Status'],['entry_id','Draft entry ID'],['customer_name','Account name'],['document_id','Document ID'],
+  ['posting_date','Posting date'],['account','GL account'],['debit','Debit (USD)'],['credit','Credit (USD)'],
+  ['memo','Memo'],['approval_status','Approval status']
+];
+const controlColumns = [['finding_id','Finding ID'],['control','Control'],['status','Status'],['detail','Detail']];
+const contractKeys = new Set(['customer_name','document_id','contract_id','supersedes_document_id','subscription_fee',
+  'Billing_type','included_runs','overage_fee_per_run','effective_from','effective_to','signed_at']);
+const registerKeys = new Set(['document_id','contract_id','supersedes_document_id','effective_from','effective_to',
+  'signed_at','billing_loaded_at','salesforce_account_id','approval_reference']);
+const dateFields = new Set(['effective_from','effective_to','signed_at','billing_loaded_at','service_date','mapping_updated_at','ingested_at','extracted_at','prelim_date','final_date','posting_date']);
+const dateDisplay = new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+function humanValue(key,value) {
+  if (key === 'month' && /^\d{4}-\d{2}$/.test(value || '')) {
+    return new Intl.DateTimeFormat('en-US',{month:'long',year:'numeric',timeZone:'UTC'})
+      .format(new Date(value + '-01T00:00:00Z'));
+  }
+  if (!dateFields.has(key) || !/^\d{4}-\d{2}-\d{2}(?:$|[T ])/.test(value || '')) return value;
+  const day = new Date(value.slice(0,10) + 'T00:00:00Z');
+  return Number.isNaN(day.getTime()) ? value : dateDisplay.format(day);
+}
+let snapshot, tab = 'review', busy = false, selectedReview = 0;
+let csvUrl;
+const urls = new Map();
+const offline = !!el('savedRun');
+function heading(key) {
+  return [...master,...billing,...actualColumns,...varianceColumns,...usageColumns,...closeColumns,...journalColumns,...controlColumns].find(([field]) => field === key)?.[1] ?? key;
+}
+const worklists = {
+  billing:{columns:billing,widths:[58,178,105,177,78,67,95,86,82,67,67,109,85,95]},
+  actual:{columns:actualColumns,widths:[75,210,180,100,265,115,115,135]},
+  variance:{columns:varianceColumns,widths:[92,204,118,250,112,112,132,155]},
+  close:{columns:closeColumns,widths:[150,95,180,105,110,185,183,206,172,350]},
+  journals:{columns:journalColumns,widths:[150,70,180,180,95,95,207,85,85,260,153]},
+  controls:{columns:controlColumns,widths:[170,180,135,520]}
+};
+const workPreferences = Object.fromEntries(Object.entries(worklists).map(([name,{columns}]) => {
+  const keys = columns.map(([key]) => key);
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem('billing-recon-layout-v1-' + name)); } catch {}
+  const order = Array.isArray(saved?.order) ? [...new Set(saved.order.filter(key => keys.includes(key)))] : [];
+  const hidden = Array.isArray(saved?.hidden) ? saved.hidden.filter(key => keys.includes(key)) : [];
+  return [name,{order:[...order,...keys.filter(key => !order.includes(key))],
+    hidden:new Set(hidden.length < keys.length ? hidden : []), filters:{}, showFilters:false, sort:null}];
+}));
+const textCompare = new Intl.Collator('en-US',{numeric:true,sensitivity:'base'});
+function storeLayout(prefs) {
+  try {
+    localStorage.setItem('billing-recon-layout-v1-' + tab,JSON.stringify({order:prefs.order,hidden:[...prefs.hidden]}));
+  } catch {}
+}
+function renderLayout(prefs) {
+  if (el('layoutPanel').hidden) return;
+  el('layoutItems').replaceChildren(...prefs.order.map((key,index) => {
+    const item = make('div',undefined,'layout-item');
+    const label = make('label');
+    const input = make('input');
+    input.type = 'checkbox';
+    input.checked = !prefs.hidden.has(key);
+    input.disabled = input.checked && prefs.hidden.size === prefs.order.length - 1;
+    const columnLabel = heading(key);
+    label.append(input,document.createTextNode(columnLabel));
+    input.onchange = () => {
+      if (input.checked) prefs.hidden.delete(key);
+      else {
+        prefs.hidden.add(key);
+        delete prefs.filters[key];
+        if (prefs.sort?.key === key) prefs.sort = null;
+      }
+      storeLayout(prefs);
+      renderGridHeader();
+      el('layoutItems').querySelectorAll('input')[index]?.focus();
+    };
+    item.append(label);
+    for (const [offset,labelText] of [[-1,'Move up'],[1,'Move down']]) {
+      const move = make('button',offset < 0 ? '↑' : '↓','action');
+      move.setAttribute('aria-label',labelText + ' ' + columnLabel);
+      move.disabled = index + offset < 0 || index + offset >= prefs.order.length;
+      move.onclick = () => {
+        [prefs.order[index],prefs.order[index+offset]] = [prefs.order[index+offset],prefs.order[index]];
+        storeLayout(prefs);
+        renderGridHeader();
+        el('layoutItems').children[index+offset]?.querySelector('input')?.focus();
+      };
+      item.append(move);
+    }
+    return item;
+  }));
+}
+let refreshHeader = true;
+function renderGridHeader() {
+  refreshHeader = true;
+  render();
+}
+let invoiceOnly = true;
+function isReconciliationView(view) {
+  return ['variance','billing','actual'].includes(view);
+}
+let postingIndexSnapshot, postingIndex;
+function billingLinks(row) {
+  return (row.records || []).filter(record =>
+    ['stripe_invoices.csv','stripe_credit_notes.csv'].includes(snapshot.assets[record.source]?.filename));
+}
+function postingStatus(row) {
+  if (!row.invoice_comparison) return '—';
+  const links = billingLinks(row);
+  if (!links.length) {
+    if (row.status === 'Unresolved') return 'Unresolved';
+    return Number(row.fields.expected) > 0 ? 'No Stripe invoice' : 'No invoice needed';
+  }
+  if (postingIndexSnapshot !== snapshot) {
+    postingIndexSnapshot = snapshot;
+    postingIndex = new Map();
+    for (const posting of snapshot.actual.rows) {
+      for (const record of billingLinks(posting)) {
+        const matches = postingIndex.get(record.ref) || [];
+        matches.push(posting.status);
+        postingIndex.set(record.ref,matches);
+      }
+    }
+  }
+  const statuses = links.map(record => postingIndex.get(record.ref) || []);
+  if (statuses.some(group => group.some(status => status !== 'Pass'))) return 'GL check flagged';
+  if (statuses.every(group => group.length && group.every(status => status === 'Pass'))) return 'Tied';
+  if (statuses.some(group => group.length)) return 'Partly checked';
+  return 'Outside GL check scope';
+}
+function reconciliationLinks(customer) {
+  const actions = section('Related support');
+  if (!customer) return actions;
+  actions.append(navigationLink('Expected Billing',() => applyTab('billing',customer,'')),
+    document.createTextNode(' · '),
+    navigationLink('Actual Billing',() => applyTab('actual',customer,'')));
+  return actions;
+}
+function applyTab(next,query = '',filter = next === 'variance' ? 'review' : '') {
+  tab = next;
+  if (next === 'variance') invoiceOnly = true;
+  el('tabReview').setAttribute('aria-selected',String(['review','journals','controls'].includes(next)));
+  el('tabRules').setAttribute('aria-selected',String(next === 'rules'));
+  el('tabRecon').setAttribute('aria-selected',String(isReconciliationView(next)));
+  el('tabBilling').setAttribute('aria-pressed',String(next === 'billing'));
+  el('tabActual').setAttribute('aria-pressed',String(next === 'actual'));
+  el('tabVariance').setAttribute('aria-pressed',String(next === 'variance'));
+  closeFlags();
+  el('layoutPanel').hidden = true;
+  el('layoutToggle').setAttribute('aria-expanded','false');
+  refreshHeader = true;
+  if (query && workPreferences[next]) workPreferences[next].filters = {};
+  el('search').value = query;
+  el('filter').value = filter;
+  render();
+  el('workGrid').scrollTo(0,0);
+}
+function render() {
+  const isReview = tab === 'review';
+  const isRules = tab === 'rules';
+  el('reviewView').hidden = !isReview;
+  el('rulesView').hidden = !isRules;
+  el('tableView').hidden = isReview || isRules;
+  if (isRules) {
+    renderRulesTrail();
+    return;
+  }
+  if (isReview) {
+    renderReview();
+    return;
+  }
+  const isActual = tab === 'actual';
+  const isVariance = tab === 'variance';
+  el('reconViews').hidden = !isReconciliationView(tab);
+  const isClose = ['journals','controls'].includes(tab);
+  const isControls = tab === 'controls';
+  syncMissingControl();
+  renderCloseSummary(isClose);
+  const isJournals = tab === 'journals';
+  el('closeSwitch').hidden = !isClose;
+  el('downloadEntries').hidden = !isJournals;
+  el('proposedEntries').setAttribute('aria-pressed',String(isJournals));
+  el('filter').hidden = isClose;
+  const prefs = workPreferences[tab];
+  const config = worklists[tab];
+  const available = new Map(config.columns);
+  const columns = prefs.order.filter(key => !prefs.hidden.has(key)).map(key => [key,available.get(key)]);
+  const all = (isActual ? snapshot?.actual.rows : isVariance ? snapshot?.variance.rows : isClose ?
+    (isControls ? snapshot?.close_report.controls.map(row => ({status:row.status,fields:row})) :
+      snapshot?.close_actions.entries) : snapshot?.october.rows) || [];
+  renderInvoiceTie(isVariance);
+  renderSupportChecks(tab);
+  const subset = isVariance && invoiceOnly ? all.filter(row => row.invoice_comparison) : all;
+  const value = (row,key) => key === 'status' ? row.status : key === 'stripe_gl' ? postingStatus(row) : humanValue(key,row.fields[key] ?? '');
+  const query = el('search').value.trim().toLowerCase();
+  const filter = el('filter').value;
+  el('title').textContent = isActual ? 'Actual Billing' : isVariance ? 'Summary' : isClose ? (isJournals ? `Proposed ${closeMonth()} journals` : 'Controls') : 'Expected Billing';
+  const hasFilters = Object.values(prefs.filters).some(Boolean);
+  el('filterToggle').setAttribute('aria-pressed',String(prefs.showFilters));
+  el('filterToggle').textContent = hasFilters ? 'Column filters (' + Object.values(prefs.filters).filter(Boolean).length + ')' : 'Column filters';
+  el('clearFilters').hidden = !hasFilters && !query && !filter;
+  if (refreshHeader) {
+    const widths = new Map(config.columns.map(([key],i) => [key,config.widths[i]]));
+    const totalWidth = columns.reduce((sum,[key]) => sum + widths.get(key),0);
+    el('workGrid').style.setProperty('--table-width',totalWidth + 'px');
+    el('widths').replaceChildren(...columns.map(([key]) => {
+      const col = make('col');
+      col.style.width = (100 * widths.get(key) / totalWidth) + '%';
+      return col;
+    }));
+    const header = make('tr');
+    for (const [key,label] of columns) {
+      const th = make('th');
+      th.scope = 'col';
+      if (prefs.sort?.key === key) th.setAttribute('aria-sort',prefs.sort.direction > 0 ? 'ascending' : 'descending');
+      const sort = make('button',label,'header-sort');
+      sort.setAttribute('aria-label','Sort by ' + label);
+      sort.onclick = () => {
+        prefs.sort = prefs.sort?.key === key && prefs.sort.direction < 0 ? null :
+          {key,direction:prefs.sort?.key === key ? -1 : 1};
+        renderGridHeader();
+        [...el('head').querySelectorAll('.header-sort')].find(button => button.textContent === label)?.focus();
+      };
+      th.append(sort);
+      if (prefs.showFilters) {
+        const input = make('input',undefined,'column-filter');
+        input.type = 'search';
+        input.placeholder = 'Filter';
+        input.setAttribute('aria-label','Filter ' + label);
+        input.value = prefs.filters[key] || '';
+        input.oninput = () => {
+          prefs.filters[key] = input.value;
+          el('workGrid').scrollTop = 0;
+          render();
+        };
+        th.append(input);
+      }
+      header.append(th);
+    }
+    el('head').replaceChildren(header);
+    renderLayout(prefs);
+    refreshHeader = false;
+  }
+  const body = document.createDocumentFragment();
+  const filtered = subset.filter(row => (!filter || (filter === 'review' ? row.status !== 'Pass' : row.status === filter)) &&
+    (!query || config.columns.some(([key]) => String(value(row,key)).toLowerCase().includes(query))) &&
+    Object.entries(prefs.filters).every(([key,term]) => !term.trim() ||
+      String(value(row,key) || '—').toLowerCase().includes(term.trim().toLowerCase())));
+  if (prefs.sort) {
+    const {key,direction} = prefs.sort;
+    filtered.sort((a,b) => {
+      const left = value(a,key), right = value(b,key);
+      if (!left || !right) return Number(!left) - Number(!right);
+      const lv = a.fields[key] ?? left;
+      const rv = b.fields[key] ?? right;
+      const cmp = Number.isFinite(Number(lv)) && Number.isFinite(Number(rv)) ? Number(lv)-Number(rv) : textCompare.compare(lv,rv);
+      return direction * cmp;
+    });
+  }
+  for (const row of filtered) {
+    const tr = make('tr',undefined,row.status !== 'Pass' ? 'flagged' : '');
+    for (const [key,label] of columns) {
+      const td = make('td');
+      const shown = value(row,key) || '—';
+      const button = make('button',shown,key === 'status' ? 'cell ' + (shown === 'Pass' ? 'pass' : 'fail') : 'cell');
+      button.setAttribute('aria-label',label + ' · ' + shown);
+      button.title = shown;
+      if (key === 'product_account_id' && shown.includes(', ')) button.classList.add('multiple');
+      button.onclick = () => {
+        el('body').querySelector('tr.selected')?.classList.remove('selected');
+        tr.classList.add('selected');
+        if (isClose) {
+          closeFlags();
+          if (isJournals) journalDrill(row);
+          else if (isControls) controlEvidence(row.fields);
+          else closeDrill(row);
+        } else if (isActual) {
+          closeFlags();
+          actualDrill(row);
+        } else if (isVariance) {
+          closeFlags();
+          show(row.fields.activity + ' · ' + row.fields.customer_name,
+            [...varianceEvidence(row),reconciliationLinks(row.fields.customer_name)]);
+        } else if (key === 'status' && row.status === 'Fail') {
+          const issues = [...row.flags,...(row.notes || []).map(detail => ({detail,records:row.mapping,context:row.context}))];
+          const lead = workspaceLead(row.fields.document_id,row.fields.product_account_id);
+          if (lead) issues.unshift({detail:lead.summary,records:[],context:lead.context});
+          showFlags('Flagged items · ' + (row.fields.customer_name || row.fields.product_account_id || row.fields.invoice_id),issues);
+        } else {
+          closeFlags();
+          billingDrill(row,key);
+        }
+      };
+      td.append(button);
+      tr.append(td);
+    }
+    body.append(tr);
+  }
+  if (!filtered.length && snapshot) {
+    const empty = make('tr');
+    const message = make('td','No rows match the current filters.');
+    message.colSpan = columns.length;
+    message.style.padding = '9px';
+    empty.append(message);
+    body.append(empty);
+  }
+  el('body').replaceChildren(body);
+  if (!snapshot) {
+    el('summary').textContent = 'Load source files to begin.';
+    return;
+  }
+  if (isClose) {
+    const totals = snapshot.close_actions.totals;
+    el('summary').textContent = isControls ? filtered.length + ' controls · ' + missingSources.size + ' unresolved source keys' : isJournals ? filtered.length + ' draft lines · Total debits ' +
+      reviewCurrency(totals.debit) + ' · Total credits ' + reviewCurrency(totals.credit) +
+      ` · Net ${closeMonth()} revenue ` + (Number(totals.october_revenue) < 0 ? 'decrease ' : 'increase ') + reviewCurrency(totals.october_revenue) : '';
+    if (isJournals && snapshot.input_checks?.blocked) el('summary').textContent = 'Totals unavailable · check required inputs';
+    return;
+  }
+  const pass = subset.filter(row => row.status === 'Pass').length;
+  const failed = subset.filter(row => row.status === 'Fail').length;
+  const unresolved = subset.length - pass - failed;
+  const counts = [make('span',pass + ' Pass','pass'),document.createTextNode(' · ')];
+  const globalFlags = snapshot.october.issues;
+  if (!isActual && !isVariance && (failed || globalFlags.length)) {
+    const failedButton = make('button',failed + ' Fail','fail-link');
+    failedButton.onclick = () => {
+      const allFlags = [...new Map(globalFlags.map(item => [item.detail + JSON.stringify(item.records?.map(rec => [rec.source,rec.line])),item])).values()];
+      showFlags(`Flagged ${closeMonth()} items`,allFlags);
+    };
+    counts.push(failedButton);
+  } else {
+    counts.push(make('span',failed + ' Fail','fail'));
+  }
+  if ((isActual || isVariance) && unresolved) counts.push(document.createTextNode(' · '),make('span',unresolved + ' unresolved','fail'));
+  let summary = filtered.length + ' of ' + subset.length + ' rows · ';
+  if (isActual) {
+    summary = `${closeMonth()} postings and ${nextMonth()} postings for ${closeMonth()} service · ` + summary;
+    if (snapshot.actual.issues.length) counts.push(document.createTextNode(' · ' + snapshot.actual.issues.join(' · ')));
+  } else if (isVariance) {
+    summary = `${closeMonth()} service · ` + summary;
+    if (snapshot.variance.issues.length) counts.push(document.createTextNode(' · ' + snapshot.variance.issues.join(' · ')));
+  } else {
+    const total = Number(snapshot.october.supported_total).toLocaleString('en-US',{style:'currency',currency:'USD'});
+    summary = `${snapshot?.period?.label || 'Oct 2026'} · ` + total + ' supported billing · ' + filtered.length + ' of ' + all.length + ' rows · ';
+  }
+  el('summary').replaceChildren(document.createTextNode(summary),...counts);
+}
+function renderSupportChecks(view) {
+  const box = el('supportChecks');
+  box.hidden = !snapshot || !['billing','actual'].includes(view);
+  if (box.hidden) return;
+  if (view === 'billing') {
+    const contracts = snapshot.rows.filter(row => row.status === 'Pass').length;
+    const {tied_batches,batches} = snapshot.master_usage.totals || {};
+    box.replaceChildren(make('span',contracts+' of '+snapshot.rows.length+' contracts verified · '+
+      (batches ? tied_batches+' of '+batches+' usage batches tied' : 'Usage batch control unavailable')),
+      navigationLink('Contract checks',() => applyTab('controls','Contract source validation','')),
+      navigationLink('Daily usage controls',() => applyTab('controls','Daily batch reconciliation','')));
+  } else {
+    box.replaceChildren(make('span','Stripe source validation feeds the posting check.'),
+      navigationLink('Stripe source checks',() => applyTab('controls','Stripe invoice source validation','')));
+  }
+}
+function controlEvidence(control) {
+  const batch = control.control === 'Daily batch reconciliation' &&
+    snapshot.master_usage.batches.find(row => 'batch:'+row.fields.batch_id === control.finding_id);
+  if (batch) {
+    usageDrill(batch);
+    return;
+  }
+  if (control.reference) {
+    show(control.control,[make('p',control.detail,'formula'),...drillEvidence([control.reference],control.status)]);
+    return;
+  }
+  openFindingById(control.finding_id,control.detail);
+}
+function renderInvoiceTie(isVariance) {
+  const panel = el('invoiceTie');
+  const comparison = snapshot?.variance.comparison;
+  panel.hidden = !isVariance || !comparison;
+  if (panel.hidden) return;
+  const controls = make('div',undefined,'tie-control');
+  for (const [title,only] of [['Invoice comparison',true],['All billing and GL checks',false]]) {
+    const button = make('button',title,'action');
+    button.setAttribute('aria-pressed',String(invoiceOnly === only));
+    button.onclick = () => {
+      invoiceOnly = only;
+      render();
+      el('invoiceTie').querySelector('[aria-pressed="true"]')?.focus();
+    };
+    controls.append(button);
+  }
+  const currency = amount => Number(amount).toLocaleString('en-US',{style:'currency',currency:'USD'});
+  panel.replaceChildren(controls,make('strong','Expected ' + currency(comparison.expected)),
+    make('strong','Billed ' + currency(comparison.actual)),make('strong',Number(comparison.net_gap) < 0 ? 'Net overbilling ' + currency(-Number(comparison.net_gap)) : 'Net shortfall ' + currency(comparison.net_gap),'fail'),
+    make('span','Short ' + currency(comparison.short) + ' · Over ' + currency(comparison.over)),
+    make('small',`Invoice basis includes full platform advances covering ${closeMonth()}, ${closeMonth()} usage net of issued credits, and the ${closeMonth()} amendment catch-up. ` +
+      comparison.unresolved + ' unresolved item outside comparable totals.'));
+}
+function workspaceLead(...keys) {
+  return (snapshot.workspace_leads || []).find(lead => keys.some(key => key &&
+    (key === lead.customer || key === lead.document_id || key === lead.product)));
+}
+function reviewerContext(lead) {
+  if (!lead) return null;
+  const block = section('Ownership lead · reviewer verification required');
+  block.append(make('p',lead.summary,'formula'),make('p',lead.caveat),make('p',lead.next));
+  return block;
+}
+function workspaceEvidence(lead) {
+  return lead ? [reviewerContext(lead),tableRecords(lead.records,'Onboarding and workspace evidence'),
+    messageSection([],lead.context)] : [];
+}
+function currency(value) {
+  return Number(value).toLocaleString('en-US',{style:'currency',currency:'USD'});
+}
+function reviewCurrency(value) {
+  return Math.abs(Number(value)).toLocaleString('en-US',{style:'currency',currency:'USD'});
+}
+function varianceImpact(row) {
+  const fields = row.fields;
+  if (!fields.difference || Number(fields.difference) === 0) {
+    return fields.activity + ' requires verification before the variance can be confirmed.';
+  }
+  const shortage = Number(fields.difference) > 0;
+  const direction = row.invoice_comparison ? (shortage ? 'below expected billing' : 'above expected billing') :
+    (shortage ? 'below expected GL activity' : 'above expected GL activity');
+  return fields.activity + ' · ' + reviewCurrency(fields.difference) + ' ' + direction;
+}
+function allFindings() {
+  return [...snapshot.close_actions.findings,...(snapshot.close_report.extra_findings || [])];
+}
+function navigationLink(label,go) {
+  const link = make('a',label);
+  link.href = '#';
+  link.onclick = event => { event.preventDefault(); go(); };
+  return link;
+}
+function renderMapping() {
+  const host = el('mappingDiagram');
+  if (host.children.length) return;
+  const flows = [
+    [['Contract sources',['Executed contract and amendment PDFs','contract_register.csv','salesforce_accounts.csv']],
+     ['Contract checks',['Match the contract and register on document ID and contract ID. Verify the customer with the Salesforce account ID.','Output: signed fees, effective dates, allowances and overage rates.']],
+     ['Expected Billing',['Apply the contract terms and amendments effective during the service period.'],'billing']],
+    [['Usage sources',['product_usage.csv','product_account_mapping.csv','salesforce_accounts.csv','usage_batch_controls.csv']],
+     ['Usage checks',['Match the workspace by product account ID and effective date, then match the Salesforce account ID.','Deduplicate record IDs and tie record counts and runs by service date and batch ID.']],
+     ['Expected Billing',['Sum verified runs by customer. Subtract the allowance, apply the signed overage rate, and add the applicable subscription charge.'],'billing']],
+    [['Approval source',['billing_followups.pdf']],
+     ['Approval evidence',['Match the approval reference to the follow-up message and confirm the customer and concession.']],
+     ['Expected Billing',['Apply supported credits. Keep requests and unverified concessions out of the calculation.'],'billing']],
+    [['Actual sources',['stripe_invoices.csv · stripe_invoice_lines.csv','stripe_credit_notes.csv · stripe_credit_note_lines.csv','netsuite_gl_detail.csv','salesforce_accounts.csv']],
+     ['Actual Billing',['Use Stripe’s customer ID and source transaction IDs to tie invoices and credits to NetSuite postings.'],'actual'],
+     ['Billing Variance',['Compare Expected Billing with Stripe on the same service-period invoice basis. Review accounting checks separately.'],'variance']],
+    [['Accounting support',['netsuite_opening_balances.csv','netsuite_revenue_plan_detail.csv','netsuite_gl_detail.csv']],
+     ['Accounting checks',['Tie opening receivables to later releases, review accruals, and compare the revenue plan with GL recognition.']],
+     ['Draft journals',['Show draft journal entries only for supported accounting adjustments.'],'journals']]
+  ];
+  for (const flow of flows) {
+    const row = make('div',undefined,'mapping-flow');
+    flow.forEach(([title,lines,destination],index) => {
+      if (index) {
+        const arrow = make('span','→','mapping-arrow');
+        arrow.setAttribute('aria-hidden','true');
+        row.append(arrow);
+      }
+      const card = make('section',undefined,'mapping-node'+(index === 2 ? ' output' : ''));
+      card.append(make('h2',title));
+      if (!index) {
+        const list = make('ul');
+        list.append(...lines.map(line => make('li',line)));
+        card.append(list);
+      } else card.append(...lines.map(line => make('p',line)));
+      if (destination) {
+        const open = navigationLink(title,() => applyTab(destination));
+        card.append(open);
+      }
+      row.append(card);
+    });
+    host.append(row);
+  }
+}
+function reviewBrief(item,p,correction) {
+  const f = item.fields;
+  const signed = Number(p.expected_rate);
+  const billed = Number(p.billed_rate);
+  const usage = item.finding_id.startsWith('usage:');
+  const rateMismatch = usage && p.expected_rate && p.billed_rate && Number.isFinite(billed) && signed !== billed;
+  const quantityMismatch = usage && p.expected_runs && p.billed_runs && Number(p.expected_runs) !== Number(p.billed_runs);
+  const dollars = amount => Number(amount).toLocaleString('en-US',{style:'currency',currency:'USD'});
+  const unitRate = amount => '$'+Number(amount).toFixed(2);
+  let title = p.root_cause || item.detail;
+  if (usage && title.includes('implies the original')) {
+    const prior = title.match(/original ([\d,]+)-run allowance/);
+    const weighted = title.match(/weighted \w+ allowance of ([\d,]+);/);
+    if (prior && weighted) title = 'Stripe billed as if the '+prior[1]+'-run allowance still applied. The amendment gives '+weighted[1]+` runs for ${closeMonth()}.`;
+  }
+  let next = f.action;
+  if (rateMismatch) {
+    next = `Confirm the signed rate, review the ${closeMonth()} accrual, and verify the next invoice uses the signed rate.`;
+  } else if (quantityMismatch) {
+    next = title.includes('allowance still applied') ?
+      `Verify Stripe used the amended allowance. Review the proposed credit and ${closeMonth()} accrual before approval.` :
+      /no linked credit note/i.test(item.detail) ?
+      'Check invoice creation history for the missing runs. The supplied Stripe line has no linked credit note or discount.' :
+      'Trace the billed quantity to the metering export and check whether all eligible runs reached Stripe.';
+  } else if (usage && p.stripe === '0.00' && Number(p.expected) > 0) {
+    next = `Find the missing ${closeMonth()}-service invoice in Stripe. Review the proposed billing and accrual before approval.`;
+  } else if (item.finding_id.startsWith('november:')) {
+    next = `Confirm the amended fee and have Billing Operations check the ${nextMonth()} invoice.`;
+  } else if (item.finding_id.startsWith('amendment:')) {
+    next = 'Compare the amended fee and service days with Stripe and the NetSuite revenue plan.';
+  } else if (usage && next.includes('Verify the billed quantity or rate')) {
+    next = 'Trace the invoice and linked credits to the approved billing evidence before approving a correction.';
+  }
+  const accounting = f.revenue_impact.startsWith('Increase USD ') ? `Increase ${closeMonth()} revenue by `+dollars(f.revenue_impact.slice(13))+'.' :
+    f.revenue_impact.startsWith('Decrease USD ') ? `Decrease ${closeMonth()} revenue by `+dollars(f.revenue_impact.slice(13))+'.' :
+      f.revenue_impact;
+  const billing = correction?.amount ? correction.correction_type+' '+dollars(correction.amount)+(correction.proposed_issue_date ? ' · '+correction.proposed_issue_date : '') : '';
+  return {title,next,accounting,billing};
+}
+function reviewItems() {
+  const findings = allFindings();
+  const byId = new Map(findings.map(item => [item.finding_id,item]));
+  const workspaceByOwnership = new Map();
+  for (const lead of snapshot.workspace_leads || []) {
+    const owner = byId.get('ownership:'+lead.document_id);
+    const workspace = byId.get('workspace:'+lead.product);
+    if (!owner || !workspace) continue;
+    const linked = workspaceByOwnership.get(owner.finding_id) || [];
+    linked.push(workspace);
+    workspaceByOwnership.set(owner.finding_id,linked);
+  }
+  const groupedWorkspaces = new Set([...workspaceByOwnership.values()].flat());
+  return findings.filter(item => !groupedWorkspaces.has(item)).map(item => {
+    const f = item.fields, id = item.finding_id;
+    const correction = snapshot.close_report.corrections.find(row => row.finding_id === id);
+    const panel = snapshot.close_report.panels[id];
+    const brief = panel ? reviewBrief(item,panel,correction) : null;
+    const linked = workspaceByOwnership.get(id) || [];
+    const group = item.status === 'Closed · verified' ? 'verified' : id.startsWith('dedup:') ? 'cleanup' : f.classification === 'Needs evidence' ? 'evidence' : 'fix';
+    let description = brief?.title || item.detail;
+    if (linked.length) {
+      description = `Confirm whether the unassigned ${closeMonth()} usage belongs to this account.`;
+      if (brief) {
+        brief.title = description;
+        brief.next = 'Product Operations should confirm ownership from onboarding and metering records before linking the workspace. Keep the usage unassigned until confirmed.';
+      }
+
+    } else if (group === 'cleanup') {
+      description = 'Check why the usage export repeated the same record.';
+      if (brief) brief.next = `Product Operations should investigate the repeated record in the metering export. No ${closeMonth()} accounting change is needed.`;
+    }
+    const impact = correction?.amount ? reviewCurrency(correction.amount) :
+      group === 'verified' || group === 'cleanup' ? `No ${closeMonth()} entry` : f.revenue_impact;
+    return {brief,linked,group,description,impact,close:item,finding_id:id,
+      title:f.customer_name+(id.startsWith('november:') ? ` · ${nextMonth()}` : '')};
+  }).sort((a,b) => Number(b.close.fields.classification === 'Needs evidence') -
+    Number(a.close.fields.classification === 'Needs evidence'));
+}
+function renderReview() {
+  if (!snapshot) {
+    el('reviewList').replaceChildren(make('p','Load source files to review reconciliation checks.'));
+    return;
+  }
+  const stages = [
+    ['Expected Billing','billing',snapshot.october.rows],
+    ['Actual Billing','actual',snapshot.actual.rows],
+    ['Billing Variance','variance',snapshot.variance.rows],
+    ['Contract checks','billing',snapshot.rows],
+    ['Usage batch checks','billing',snapshot.master_usage.batches],
+    ['Stripe source checks','actual',snapshot.invoice_master.rows]
+  ];
+  el('reviewStages').replaceChildren(...stages.map(([name,destination,rows]) => {
+    const pass = rows.filter(row => row.status === 'Pass').length;
+    const flag = rows.length - pass;
+    const button = make('button',undefined,'stage');
+    button.append(make('span',name),make('b',pass + ' passed','pass'));
+    if (flag) button.append(make('span',flag + ' flagged','fail'));
+    button.onclick = () => applyTab(destination);
+    return button;
+  }));
+  const scope = snapshot.review_scope;
+  const cases = reviewItems();
+  const live = cases.filter(item => item.group !== 'verified');
+  const counts = reviewCustomers(cases,scope);
+  const linkedWorkspaces = new Set(cases.flatMap(item => item.linked.map(row => row.fields.customer_name)));
+  const separateExceptions = counts.exceptions.filter(item => !linkedWorkspaces.has(item.label));
+  const comparison = snapshot.variance.comparison;
+  const activeDecisions = new Set(decisionRows().filter(row => row.status === 'Current').map(row => row.finding_id));
+  el('reviewMetrics').replaceChildren(...(comparison ? [
+    'Overbilled '+currency(comparison.over), 'Underbilled '+currency(comparison.short),
+    `${closeMonth()} revenue effect `+currency(snapshot.close_actions.totals.october_revenue),
+    'Needs evidence '+live.filter(item => item.group === 'evidence').length,
+    'Needs review '+separateExceptions.length
+  ] : ['Totals unavailable · check required inputs']).map(value => make('strong',value)));
+  const total = (scope?.customers || []).length;
+  const categorized = counts.caseCount + counts.validCount + counts.matched.length + counts.uncovered;
+  el('reviewCoverage').textContent = scope ?
+    total+' customers = '+counts.caseCount+' with cases + '+counts.validCount+' verified differences + '+
+    counts.matched.length+' matched + '+counts.uncovered+' not covered' +
+    (total === categorized ? '' : ' · WARNING: customer counts do not tie.') : '';
+  el('reviewCoverage').classList.toggle('fail',!!scope && total !== categorized);
+  el('queueCount').textContent = live.filter(item => activeDecisions.has(item.finding_id)).length+
+    ' of '+live.length+' decided';
+  const errorCases = cases.filter(item => item.group === 'fix');
+  const classifications = [...new Set(errorCases.map(item => item.close.fields.classification))];
+  const groups = [
+    ...classifications.map(label => ['fix',label,errorCases.filter(item => item.close.fields.classification === label)]),
+    ['evidence','Needs evidence',cases.filter(item => item.group === 'evidence')],
+    ['cleanup','Source cleanup',cases.filter(item => item.group === 'cleanup')],
+    ['uncovered','Needs review: no rule',separateExceptions.map(exception => ({
+      title:exception.customer || exception.label,description:exception.reason,exception
+    }))],
+    ['verified','Verified',[...cases.filter(item => item.group === 'verified' &&
+      !counts.exceptions.some(e => e.customer === item.close.fields.customer_name)),...counts.matched]]
+  ];
+  const term = el('reviewSearch').value.trim().toLowerCase();
+  const match = item => [item.title,item.finding_id,item.description,item.exception?.label,
+    ...(item.linked || []).map(row => row.finding_id)].some(value => (value || '').toLowerCase().includes(term));
+  const ordered = groups.flatMap(([, , items]) => items.filter(match));
+  selectedReview = Math.min(selectedReview,Math.max(ordered.length-1,0));
+  const entries = ordered.map((item,index) => {
+    const button = make('button',undefined,'review-item');
+    button.setAttribute('aria-pressed',String(index === selectedReview));
+    const decision = activeDecisions.has(item.finding_id) ? decisions.get(item.finding_id).decision : '';
+    const label = groups.find(([, ,items]) => items.includes(item))[1];
+    const badge = label === 'Billing error' || label === 'Accounting error' ? 'review-tag' : 'queue-amount';
+    button.append(make('strong',item.title),make('span',label, badge),
+      make('span',[decision,item.impact,item.close ? item.brief?.next || item.description : item.description].filter(Boolean).join(' · '),'queue-impact'));
+    button.title = item.brief?.next || item.description || '';
+    button.onclick = () => {
+      selectedReview = index;
+      entries.forEach((entry,i) => entry.setAttribute('aria-pressed',String(i === index)));
+      renderReviewDetail(item);
+    };
+    return button;
+  });
+  const list = [];
+  for (const [group,label,items] of groups) {
+    const matches = entries.filter((_,index) => items.includes(ordered[index]));
+    if (!matches.length) continue;
+    if (['cleanup','verified'].includes(group)) {
+      const disclosure = make('details',undefined,'queue-section');
+      disclosure.open = Boolean(term) || items.includes(ordered[selectedReview]);
+      disclosure.append(make('summary',label+' · '+matches.length),...matches);
+      list.push(disclosure);
+    } else {
+      list.push(make('h3',label,'queue-group'),...matches);
+    }
+  }
+  el('reviewList').replaceChildren(...list);
+  renderReviewDetail(ordered[selectedReview]);
+}
+function reviewCustomers(cases,scope) {
+  const exceptions = [...(scope?.exceptions || [])];
+  const matched = [];
+  let caseCount = 0, validCount = 0, uncovered = 0;
+  for (const name of scope?.customers || []) {
+    const own = cases.filter(item => item.close.fields.customer_name === name);
+    const rows = snapshot.variance.rows.filter(row => row.invoice_comparison && row.fields.customer_name === name);
+    if (exceptions.some(item => item.customer === name)) uncovered++;
+    else if (own.some(item => item.group !== 'verified')) caseCount++;
+    else if (own.length) validCount++;
+    else if (rows.length && rows.every(row => row.status === 'Pass')) {
+      matched.push({title:name,description:'Billing ties to expected',impact:'No difference',matched:rows});
+    } else {
+      uncovered++;
+      exceptions.push({label:name,customer:name,reason:'No complete expected-to-billed match was established.',records:[]});
+    }
+  }
+  return {matched,exceptions,caseCount,validCount,uncovered};
+}
+function renderReviewDetail(item) {
+  const body = item?.matched || item?.group === 'verified' ? matchedProof(item) :
+    item?.close ? findingPanel(item.close,item.brief,item.linked) :
+    item?.exception ? [make('h2',item.title),make('p','Needs review: no rule · '+item.description),proofList(item.exception.records)] :
+    [make('p','Select a case to see the details.')];
+  el('reviewDetail').classList.toggle('review-finding',Boolean(item));
+  el('reviewDetail').replaceChildren(...body);
+}
+function showFlags(title,issues) {
+  el('flagsTitle').textContent = title;
+  el('flagsList').replaceChildren(...issues.map(issue => {
+    const item = make('li');
+    const button = make('button',issue.detail);
+    button.onclick = () => issueDrill(issue);
+    item.append(button);
+    return item;
+  }));
+  el('flagsPane').hidden = false;
+  el('flagsClose').focus();
+}
+function closeFlags() {
+  el('flagsPane').hidden = true;
+}
+
+const sourceRowsCache = new Map();
+const missingSources = new Set();
+function sourceRowFields(data,source,line,index,key) {
+  if (line == null) return data.documents[index]?.fields;
+  if (data.non_csv_rows[index]) return data.non_csv_rows[index];
+  try {
+    if (!sourceRowsCache.has(source)) {
+      const bytes = Uint8Array.from(atob(data.assets[source].data),ch => ch.charCodeAt(0));
+      sourceRowsCache.set(source,parseCsv(new TextDecoder().decode(bytes)));
+    }
+    const rows = sourceRowsCache.get(source);
+    const fields = rows[line-1];
+    if (fields && rows[0]) {
+      const raw = Object.fromEntries(rows[0].map((header,i) => [header,fields[i] ?? '']));
+      const filename = data.assets[source].filename;
+      const ids = data.source_id_fields?.[filename] || [];
+      const computed = ids.length && ids.every(field => raw[field]) ?
+        filename+' . '+ids.map(field => raw[field]).join(' / ') : filename+' : '+line;
+      if (computed === key) return raw;
+    }
+  } catch {}
+  missingSources.add(key);
+  syncMissingControl();
+  return {};
+}
+function materialize(data) {
+  if (!data.source_refs) return data;
+  const cache = new Map();
+  function resolve(index) {
+    if (cache.has(index)) return cache.get(index);
+    const entry = data.source_refs[index];
+    const [source,line,key,sheet] = entry || [-1,null,'source key '+index,''];
+    if (!entry || !data.assets[source] || (line == null && !data.documents[index])) missingSources.add(key);
+    const result = {source,line,ref:key + (line != null ? ' [row '+line+']' : ''),tab:sheet || ''};
+    Object.assign(result,data.documents[index] || {});
+    if (line != null || !data.documents[index]) {
+      Object.defineProperty(result,'fields',{get() {return sourceRowFields(data,source,line,index,key) || {};}});
+    }
+    result.missing = () => missingSources.has(key);
+    cache.set(index,result);
+    return result;
+  }
+  function hydrate(value) {
+    if (Array.isArray(value)) return value.map(hydrate);
+    if (value && typeof value === 'object') {
+      if (Object.hasOwn(value,'$')) return resolve(value.$);
+      return Object.fromEntries(Object.entries(value).map(([k,v]) => [k,hydrate(v)]));
+    }
+    return value;
+  }
+  for (const key of Object.keys(data).filter(k => !['assets','documents','source_refs','source_id_fields','non_csv_rows'].includes(k))) {
+    data[key] = hydrate(data[key]);
+  }
+  if (data.master_usage.clean?.length) {
+    const flagged = data.master_usage.records;
+    Object.defineProperty(data.master_usage,'records',{configurable:true,get() {
+      const clean = data.master_usage.clean.map(([usage,mapping,account]) => {
+        const row = resolve(usage), map = resolve(mapping), owner = resolve(account);
+        const {service_date,batch_id,product_account_id,record_id,sku,units} = row.fields;
+        return {status:'Pass',fields:{status:'Pass',service_date,batch_id,product_account_id,record_id,sku,units,
+          customer_name:owner.fields.AccountName,disposition:'Included'},checks:[],records:[row],mapping:[map],accounts:[owner]};
+      });
+      const rows = [...flagged,...clean].sort((a,b) => (a.fields.service_date || '').localeCompare(b.fields.service_date || '') ||
+        (a.fields.product_account_id || '').localeCompare(b.fields.product_account_id || ''));
+      Object.defineProperty(data.master_usage,'records',{value:rows,enumerable:true});
+      return rows;
+    }});
+  }
+  return data;
+}
+function syncMissingControl() {
+  const row = snapshot?.close_report.controls.find(r => r.finding_id === 'control:source-keys');
+  if (!row) return;
+  row.status = missingSources.size ? 'FAIL' : 'PASS';
+  row.detail = missingSources.size ? [...missingSources].map(key => 'Source not found: '+key).join(' · ') :
+    '0 missing source keys detected. Row data resolves from the original file when opened.';
+}
+function referenceLabel(record,defaultLabel='') {
+  const key = record?.ref || defaultLabel;
+  if (record?.line != null) void record.fields;
+  const ref = make('span',undefined,'finding-ref');
+  if (!key) ref.textContent = 'No source row';
+  else if (record?.missing?.()) ref.append(make('span','Source not found: '+key,'fail'));
+  else if (record?.line != null) ref.textContent = String(record.line);
+  else ref.textContent = (key.match(/page \d+$/i)?.[0] || 'Document').replace(/^page/i,'Page');
+  return ref;
+}
+function sourceLink(id) {
+  const source = snapshot.assets[id];
+  if (!source) return make('span','Source file is unavailable.','fail');
+  if (!urls.has(id)) {
+    const bytes = Uint8Array.from(atob(source.data),ch => ch.charCodeAt(0));
+    urls.set(id,URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'})));
+  }
+  const link = make('a','Download '+source.filename);
+  link.href = urls.get(id);
+  link.download = source.filename;
+  return link;
+}
+function parseCsv(text) {
+  const rows = [];
+  let row = [], field = '', quoted = false, pending = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"' && text[i+1] === '"') { field += ch; i++; }
+      else if (ch === '"') quoted = false;
+      else field += ch;
+    } else if (ch === '"' && field === '') {
+      quoted = true;
+      pending = true;
+    } else if (ch === ',') {
+      row.push(field);
+      field = '';
+      pending = true;
+    } else if (ch === '\r' || ch === '\n') {
+      if (ch === '\r' && text[i+1] === '\n') i++;
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+      pending = false;
+    } else {
+      field += ch;
+      pending = true;
+    }
+  }
+  if (pending || row.length) rows.push([...row,field]);
+  return rows;
+}
+function extractedLink() {
+  const selected = master.filter(([key]) => contractKeys.has(key));
+  if (!csvUrl) {
+    const quoted = field => '"' + String(field ?? '').replaceAll('"','""') + '"';
+    const fields = selected.map(([key]) => key);
+    const rows = snapshot.rows.filter(row => row.contract && !row.contract.error);
+    const data = [fields.join(','), ...rows.map(row =>
+      fields.map(key => quoted(row.contract.fields[key])).join(','))].join('\r\n') + '\r\n';
+    csvUrl = URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}));
+  }
+  const link = make('a','Download extracted contracts CSV');
+  link.href = csvUrl;
+  link.download = 'extracted_contracts.csv';
+  return link;
+}
+function section(label) {
+  const block = make('section',undefined,'detail');
+  block.append(make('h3',label));
+  return block;
+}
+function horizontalTable(entries,chosen) {
+  const wrap = make('div',undefined,'grid horizontal');
+  wrap.tabIndex = 0;
+  const table = make('table');
+  const head = make('thead'), header = make('tr'), body = make('tbody'), values = make('tr');
+  for (const [key,value,displayName] of entries) {
+    const label = make('th',displayName || heading(key),key === chosen ? 'chosen' : '');
+    label.scope = 'col';
+    header.append(label);
+    values.append(make('td',humanValue(key,value) || '—',key === chosen ? 'chosen' : ''));
+  }
+  head.append(header);
+  body.append(values);
+  table.append(head,body);
+  wrap.append(table);
+  return wrap;
+}
+function detailRecord(record,label,kind,chosen,fields) {
+  const block = section(label);
+  if (!record) {
+    block.append(make('p','No matching source row.','muted'));
+    return block;
+  }
+  const allow = kind === 'contract' ? contractKeys : kind === 'register' ? registerKeys : null;
+  if (record.missing?.()) { block.append(referenceLabel(record)); return block; }
+  const entries = (fields || (allow ? [...allow] : Object.keys(record.fields))).map(key =>
+    [key,record.fields[key],kind === 'salesforce' ? key : undefined]);
+  block.append(horizontalTable(entries,chosen),referenceLabel(record));
+  const links = make('div',undefined,'actions');
+  links.append(sourceLink(record.source));
+  if (kind === 'contract') links.append(extractedLink());
+  if (record.inherited?.[chosen] !== undefined) links.append(sourceLink(record.inherited[chosen]));
+  if (record.line) links.append(make('span',(record.tab ? record.tab + ' · ' : '') + 'Row ' + record.line,'muted'));
+  block.append(links);
+  if (kind === 'contract' && record.error) block.append(make('p',record.error,'fail'));
+  return block;
+}
+function tableRecords(records,label) {
+  if (!records?.length) return null;
+  const block = section(label);
+  const groups = new Map();
+  for (const record of records) {
+    if (!groups.has(record.source)) groups.set(record.source,[]);
+    groups.get(record.source).push(record);
+  }
+  for (const [id,group] of groups) {
+    const fields = Object.keys(group[0].fields).filter(key => !duplicateAccountFields.has(key));
+    if (!snapshot.assets[id] || group.some(record => record.missing?.())) {
+      block.append(...group.filter(record => record.missing?.()).map(record => referenceLabel(record)));
+      if (!snapshot.assets[id]) continue;
+    }
+    const wrap = make('div',undefined,'grid');
+    const t = make('table');
+    const head = make('thead'), tr = make('tr');
+    for (const key of ['Row',...fields]) tr.append(make('th',key));
+    head.append(tr);
+    const body = make('tbody');
+    for (const record of group) {
+      const row = make('tr');
+      const refCell = make('td');
+      refCell.append(referenceLabel(record));
+      row.append(refCell);
+      for (const key of fields) row.append(make('td',humanValue(key,record.fields[key]) || '—'));
+      body.append(row);
+    }
+    t.append(head,body);
+    wrap.append(t);
+    const links = make('div',undefined,'actions');
+    links.append(sourceLink(id));
+    block.append(wrap,links);
+  }
+  return block;
+}
+function messageSection(refs,context,singleDownload=false) {
+  const ids = [...new Set([...(refs || []),...(context || [])])];
+  if (!ids.length) return null;
+  const block = section('Billing follow-up PDF');
+  const downloads = new Set();
+  for (const id of ids) {
+    const message = snapshot.messages[id];
+    if (!message) continue;
+    const sub = section(id + (refs.includes(id) ? ' · Approval reference' : ' · Context'));
+    sub.append(make('pre',message.text),referenceLabel(null,snapshot.assets[message.source].filename+' . '+id+' . page '+message.page));
+    if (!singleDownload || !downloads.has(message.source)) {
+      sub.append(sourceLink(message.source));
+      downloads.add(message.source);
+    }
+    block.append(sub);
+  }
+  return block;
+}
+function findings(notes) {
+  const block = section('Reconciliation checks');
+  if (!notes.length) block.append(make('p','Shared contract fields, Salesforce account and approval checks passed.','pass'));
+  else {
+    const list = make('ul');
+    notes.forEach(note => list.append(make('li',note,'fail')));
+    block.append(list);
+  }
+  return block;
+}
+let evidenceTrigger;
+let evidenceViews = [], activeView = null, comparisonView = null, previousView = null;
+function redrawEvidence() {
+  const compare = comparisonView && comparisonView !== activeView;
+  const container = el('evidence');
+  const selected = compare ? [comparisonView,activeView] : [activeView];
+  for (const view of evidenceViews) view.pane.hidden = !selected.includes(view);
+  for (const view of selected.filter(Boolean)) container.append(view.pane);
+  container.classList.toggle('compare',!!compare);
+  el('appShell').classList.toggle('evidence-compare',!!compare && !el('drill').hidden);
+  el('drillTitle').textContent = activeView?.title || '';
+  el('drillCompare').disabled = evidenceViews.length < 2;
+  el('drillCompare').setAttribute('aria-pressed',String(!!comparisonView));
+  el('drillCompare').textContent = comparisonView ? 'Single view' : 'Compare views';
+  el('reopenEvidence').hidden = !evidenceViews.length;
+  el('reopenEvidence').textContent = 'Evidence views (' + evidenceViews.length + ')';
+  el('evidenceTabs').replaceChildren(...evidenceViews.map(view => {
+    const tab = make('div',undefined,'evidence-tab' + (view === activeView ? ' active' : ''));
+    const select = make('button',view.title,'view-name');
+    select.title = view.title;
+    select.setAttribute('aria-pressed',String(view === activeView));
+    select.onclick = () => activateView(view);
+    const close = make('button','×','view-close');
+    close.setAttribute('aria-label','Close view ' + view.title);
+    close.onclick = () => {
+      evidenceViews = evidenceViews.filter(item => item !== view);
+      view.pane.remove();
+      if (comparisonView === view || evidenceViews.length < 2) comparisonView = null;
+      if (previousView === view) previousView = null;
+      if (activeView === view) activeView = evidenceViews.at(-1) || null;
+      if (!activeView) closeEvidence();
+      redrawEvidence();
+    };
+    tab.append(select,close);
+    return tab;
+  }));
+  el('evidenceTabs').querySelector('.active')?.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+function activateView(view) {
+  if (el('drill').hidden) evidenceTrigger = el('flagsPane').contains(document.activeElement) ? el('filter') : document.activeElement;
+  if (view !== activeView) {
+    if (view === comparisonView) comparisonView = activeView;
+    previousView = activeView;
+    activeView = view;
+  }
+  el('drill').hidden = false;
+  closeFlags();
+  el('appShell').classList.add('with-evidence');
+  redrawEvidence();
+  el('drillTitle').focus({preventScroll:true});
+}
+function addEvidenceView(title,pane) {
+  const view = {title,pane};
+  evidenceViews.push(view);
+  activateView(view);
+}
+function show(title,blocks) {
+  const pane = make('section',undefined,'evidence-view');
+  pane.setAttribute('aria-label',title);
+  pane.append(make('h3',title),...blocks.filter(Boolean));
+  addEvidenceView(title,pane);
+}
+function closeEvidence(restoreFocus = true) {
+  if (el('drill').hidden) return;
+  el('drill').hidden = true;
+  el('appShell').classList.remove('with-evidence','evidence-wide','evidence-compare');
+  el('drillExpand').setAttribute('aria-pressed','false');
+  el('drillExpand').textContent = 'Expand';
+  el('body').querySelector('tr.selected')?.classList.remove('selected');
+  if (restoreFocus && evidenceTrigger?.isConnected) evidenceTrigger.focus({preventScroll:true});
+}
+const duplicateAccountFields = new Set(['customer_name','account_name','account_label','AccountName','Customer Name','Account Name']);
+const drillFields = {
+  'product_usage.csv':['record_id','service_date','batch_id','units'],
+  'usage_batch_controls.csv':['batch_id','distinct_active_record_count','active_units_total'],
+  'stripe_invoice_lines.csv':['id','invoice_id','quantity','unit_amount_decimal','amount'],
+  'stripe_invoices.csv':['id','number','total'],
+  'stripe_credit_notes.csv':['id','invoice_id','status','amount'],
+  'stripe_credit_note_lines.csv':['id','invoice_line_item_id','amount'],
+  'netsuite_gl_detail.csv':['Internal ID','Account Number','Debit','Credit'],
+  'netsuite_revenue_plan_detail.csv':['Revenue Plan ID','Posting Period','Recognized Amount'],
+  'salesforce_accounts.csv':['AccountId','AccountName'],
+  'product_account_mapping.csv':['product_account_id','salesforce_account_id','effective_from']
+};
+function drillNext(value) {
+  const note = make('p',undefined,'drill-next');
+  note.append(make('strong','Next step: '),document.createTextNode(value));
+  return note;
+}
+function drillMath(blocks) {
+  const content = blocks.filter(Boolean);
+  if (!content.length) return null;
+  const math = make('details',undefined,'detail');
+  math.append(make('summary','Show calculation'),...content);
+  return math;
+}
+function drillEvidence(records, check, selected=[]) {
+  const tables = section('Source rows and check');
+  const links = section('Source links');
+  const grouped = new Map();
+  for (const record of records.filter(Boolean)) {
+    if (!grouped.has(record.source)) grouped.set(record.source,new Map());
+    grouped.get(record.source).set(record.line ?? record.ref,record);
+  }
+  for (const [source,items] of grouped) {
+    const asset = snapshot.assets[source];
+    const group = [...items.values()];
+    const available = group.filter(record => {
+      void record.fields;
+      if (record.missing?.() || !asset) { tables.append(referenceLabel(record)); return false; }
+      return true;
+    });
+    if (!available.length) continue;
+    const fields = available[0].fields;
+    const columns = [...new Set([...selected,...(drillFields[asset.filename] ||
+      (available[0].line == null ? ['document_id','contract_id'] : Object.keys(fields).slice(0,3)))])]
+      .filter(key => key in fields && !duplicateAccountFields.has(key)).slice(0,6);
+    tables.append(make('p',asset.filename,'muted'),buildTable(['Row',...columns.map(heading)],
+      available.slice(0,3).map(record => {
+        const cell = make('td');
+        cell.append(referenceLabel(record));
+        return [cell,...columns.map(key => humanValue(key,record.fields[key]) || '—')];
+      })));
+    if (available.length>3) tables.append(make('p',available.length+' linked rows. Download the source file for the full set.','muted'));
+    const actions = make('div',undefined,'actions');
+    actions.append(sourceLink(source));
+    if (available[0].line == null && 'inherited' in available[0]) {
+      actions.append(extractedLink());
+      for (const origin of new Set(selected.map(key => available[0].inherited?.[key]).filter(id => id !== undefined))) {
+        actions.append(sourceLink(origin));
+      }
+    }
+    links.append(actions);
+  }
+  if (check) tables.append(make('p',check));
+  return [tables,links.children.length>1 ? links : null];
+}
+function duplicateUsageEvidence(records) {
+  const usage = records.filter(row => snapshot.assets[row.source]?.filename === 'product_usage.csv')
+    .sort((a,b) => a.line-b.line);
+  if (usage.length<2 || !usage[0].fields.record_id ||
+      !usage.every(row => JSON.stringify(row.fields) === JSON.stringify(usage[0].fields))) return null;
+  const f = usage[0].fields;
+  const batch = snapshot.master_usage.batches.find(r => r.fields.batch_id === f.batch_id && r.fields.service_date === f.service_date);
+  const expected = snapshot.october.rows.find(r => (r.fields.product_account_id || '').split(', ').includes(f.product_account_id));
+  const variance = expected && snapshot.variance.rows.find(r => r.fields.document_id === expected.fields.document_id &&
+    r.fields.activity === `${closeMonth()} usage billing`);
+  const stripe = (variance?.records || []).filter(r => ['stripe_invoices.csv','stripe_invoice_lines.csv'].includes(snapshot.assets[r.source]?.filename));
+  const invoiceLines = stripe.filter(r => snapshot.assets[r.source].filename === 'stripe_invoice_lines.csv');
+  const invoiceQuantity = invoiceLines.reduce((total,r) => total + Number(r.fields.quantity),0);
+  const quantityTies = invoiceLines.length > 0 && expected.fields.excess_runs !== '' &&
+    invoiceQuantity === Number(expected.fields.excess_runs);
+  const name = expected?.fields.customer_name || f.product_account_id;
+  const source = snapshot.assets[usage[0].source].filename;
+  const copyLines = usage.slice(1).map(r=>r.line).join(', ');
+  const statement = name+': '+source+' line'+(usage.length>2 ? 's ' : ' ')+copyLines+
+    (usage.length>2 ? ' are duplicates of line ' : ' is a duplicate of line ')+usage[0].line+
+    '. The calculation counted the '+Number(f.units).toLocaleString('en-US')+' runs once.';
+  const billing = quantityTies && variance.status === 'Pass' ?
+    ' Stripe billed '+invoiceQuantity.toLocaleString('en-US')+` ${closeMonth()} excess runs. The billed quantity and amount match Expected Billing after deduplication.` :
+    ` Check the ${closeMonth()} invoice against Expected Billing to confirm whether the duplication affected billing.`;
+  const tie = batch?.tied ? ' After counting the first row only, the batch tied at '+
+    Number(batch.fields.usage_records).toLocaleString('en-US')+' records and '+Number(batch.fields.usage_units).toLocaleString('en-US')+' runs.' : '';
+  return [make('p',statement+billing,'formula'),drillNext(quantityTies && variance.status === 'Pass' ? `Keep one source row. The ${closeMonth()} usage invoice ties after deduplication.` : `Compare the deduplicated expected charge with the ${closeMonth()} invoice.`),
+    ...drillEvidence([...usage,...(batch?.controls || []),...stripe],
+      'Check: The source rows have the same record ID, service date, batch ID and run count. All other fields match as well.'+tie),
+    drillMath(expected ? ['total_usage','excess_runs','overage_billing'].map(key =>
+      expected.formulas[key] ? make('p',expected.formulas[key],'formula') : null) : [])];
+}
+function billingDrill(row,key) {
+  const f = row.fields;
+  const label = f.customer_name || f.product_account_id || 'Unassigned usage';
+  const lead = workspaceLead(f.document_id,f.product_account_id);
+  const records = key === 'product_account_id' ? [...row.mapping,row.register] :
+    ['total_usage','month'].includes(key) ? row.usage :
+    key === 'approval_reference' ? [row.register] :
+      ['total_billing','overage_billing','included_runs','excess_runs'].includes(key) ?
+        [...row.contracts,...row.mapping,...row.usage] : [...row.contracts,row.register];
+  show((key === 'customer_name' ? '' : heading(key)+' · ')+label,[make('p',key === 'status' ?
+    (row.notes.join(' ') || 'Contract, mapping, usage batch and duplicate checks passed.') :
+    key === 'customer_name' ? (f.customer_name ? 'This billing record has a customer account.' : 'The customer account is unverified.') :
+      heading(key)+' is '+(humanValue(key,f[key]) || 'unavailable')+'.','formula'),
+    drillNext(lead ? lead.next : row.notes[0] || 'Use Expected Billing as the baseline for comparison with Stripe.'),
+    ...drillEvidence(records,row.notes.join(' ') || 'Check the verified usage and signed terms for the selected value.',[key]),
+    key === 'approval_reference' ? messageSection(row.approvals,row.context) : null,
+    lead ? reviewerContext(lead) : null,
+    drillMath([row.formulas[key] ? make('p',row.formulas[key],'formula') : null])]);
+}
+function varianceEvidence(row) {
+  const f = row.fields;
+  const support = snapshot.october.rows.find(expected => expected.fields.document_id === f.document_id);
+  const usage = support?.fields;
+  const expectedInputs = f.activity === `${closeMonth()} usage billing` && usage && usage.excess_runs ?
+    drillMath([make('p','Verified usage '+usage.total_usage+' runs · Included '+usage.included_runs+
+      ' · Excess '+usage.excess_runs+' · Signed rate USD '+usage.overage_fee_per_run+' per run.'),
+      make('p',support.formulas.overage_billing || row.basis)]) : null;
+  const reported = f.expected === '' ? 'The expected amount is unavailable.' :
+    'Expected USD '+f.expected+'; recorded USD '+f.recorded+'.';
+  return [make('p',(row.insight || f.activity)+' '+reported,'formula'),
+    drillNext(row.status === 'Pass' ? 'No follow-up needed for this tie-out.' : row.next || 'Resolve the difference shown before closing the review.'),
+    ...drillEvidence([...row.records,...row.contracts],row.checks.join(' ') || 'The recorded amount ties to the expected amount.'),
+    messageSection([],row.context),expectedInputs || drillMath([make('p',row.basis,'formula')])];
+}
+function usageDrill(row) {
+  const f = row.fields;
+  const label = f.batch_id || f.service_date;
+  const check = row.checks.join(' ') || 'The distinct record count and runs agree with the batch control.';
+  const intro = label+' has '+f.usage_records+' counted records and '+f.usage_units+' runs. Batch tie-out: '+f.tie_status+'.';
+  show(label,[make('p',intro,'formula'),drillNext(row.checks.length ?
+    'Resolve the usage or batch exception shown below.' : 'No follow-up needed for this check.'),
+    ...drillEvidence([...(row.controls || []),...row.records],check)]);
+}
+const RULES_KEY = 'billing-recon-rules-trail-v1';
+let rulesDraft = null;
+let rulesRenderSource;
+function renderRulesTrail() {
+  renderMapping();
+  renderRuleIndex();
+  const trail = snapshot?.rules_trail;
+  if (!trail || rulesRenderSource === trail) return;
+  rulesRenderSource = trail;
+  try { rulesDraft = localStorage.getItem(RULES_KEY); } catch {}
+  el('rulesText').value = rulesDraft ?? trail.text;
+  el('scriptTab').replaceChildren(...Object.keys(trail.tabs).map(name => {
+    const option = make('option',name);
+    option.value = name;
+    return option;
+  }));
+  el('scriptTab').value = 'Expected Billing';
+  setScriptChoices();
+}
+function setScriptChoices() {
+  const names = snapshot.rules_trail.tabs[el('scriptTab').value];
+  el('scriptName').replaceChildren(...names.map(name => make('option',name)));
+  showScript();
+}
+function showScript() {
+  el('scriptText').textContent = snapshot.rules_trail.scripts[el('scriptName').value];
+}
+function downloadText(name,content) {
+  const url = URL.createObjectURL(new Blob([content],{type:'text/plain;charset=utf-8'}));
+  const link = make('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+}
+let decisions = new Map();
+const decisionColumns = ['finding_id','decision','reviewer','date','note','fingerprint','status'];
+function decisionRows() {
+  const rows = allFindings().map(item => {
+    const id = item.finding_id;
+    const fingerprint = snapshot.close_report.panels[id].fingerprint;
+    const old = decisions.get(id);
+    return old ? {...old,status:old.fingerprint === fingerprint ? 'Current' : 'Stale: re-review'} :
+      {finding_id:id,fingerprint,status:'Pending'};
+  });
+  const ids = new Set(rows.map(row => row.finding_id));
+  for (const [id,row] of decisions) if (!ids.has(id)) rows.push({...row,status:'Stale: finding absent from this run'});
+  return rows;
+}
+function asCsv(rows,keys) {
+  const quote = value => '"' + String(value ?? '').replaceAll('"','""') + '"';
+  return [keys.map(quote),...rows.map(row => keys.map(key => quote(row[key])))].map(row => row.join(',')).join('\r\n')+'\r\n';
+}
+function exportNamed(name,rows,keys) {
+  downloadText(name,asCsv(rows,keys || [...new Set(rows.flatMap(row => Object.keys(row)))]));
+}
+function decisionForm(item,panel) {
+  const finding = item.finding_id;
+  const wrap = make('div');
+  const prior = decisions.get(finding);
+  const state = make('p',prior ? (prior.fingerprint !== panel.fingerprint ? 'Stale: re-review' :
+    prior.decision + ' · ' + prior.reviewer + ' · ' + prior.date) : 'No reviewer decision recorded.');
+  state.setAttribute('role','status');
+  const form = make('form');
+  form.noValidate = true;
+  const reviewer = make('input');
+  reviewer.required = true;
+  reviewer.value = prior?.reviewer || '';
+  const date = make('input');
+  date.type = 'date';
+  date.required = true;
+  date.value = prior?.date || '';
+  const note = make('textarea');
+  note.required = true;
+  note.value = prior?.note || '';
+  function labelled(label,input,cls) {
+    const wrapper = make('label',label,cls);
+    wrapper.append(input);
+    return wrapper;
+  }
+  form.append(labelled('Reviewer name',reviewer),labelled('Decision date',date),labelled('Note',note,'decision-note'));
+  for (const decision of ['Approve','Reject','Request info']) {
+    const button = make('button',decision,'action');
+    button.type = 'submit';
+    button.value = decision;
+    form.append(button);
+  }
+  form.onsubmit = event => {
+    event.preventDefault();
+    const missing = [[reviewer,'reviewer name'],[date,'decision date'],[note,'note']]
+      .find(([input]) => !input.value.trim());
+    if (missing) {
+      state.textContent = 'Enter '+missing[1]+' before saving a decision.';
+      missing[0].focus();
+      return;
+    }
+    decisions.set(finding,{finding_id:finding,decision:event.submitter.value,reviewer:reviewer.value.trim(),
+      date:date.value,note:note.value,fingerprint:panel.fingerprint});
+    updateApprovalControls();
+    if (tab === 'review') renderReview();
+    state.textContent = event.submitter.value + ' · ' + reviewer.value.trim() + ' · ' + date.value + ' · Export decisions.csv to retain.';
+  };
+  const exportButton = make('button','Export decisions.csv','action');
+  exportButton.onclick = () => exportNamed('decisions.csv',decisionRows(),decisionColumns);
+  wrap.append(state,form,exportButton);
+  return wrap;
+}
+function buildTable(labels,rows) {
+  const wrapper = make('div',undefined,'grid');
+  const table = make('table');
+  const head = make('thead'), header = make('tr'), body = make('tbody');
+  header.append(...labels.map(label => make('th',label)));
+  head.append(header);
+  for (const cells of rows) {
+    const row = make('tr');
+    for (const value of cells) row.append(value instanceof Node ? value : make('td',value ?? '—'));
+    body.append(row);
+  }
+  table.append(head,body);
+  wrapper.append(table);
+  return wrapper;
+}
+const proofFields = {
+  'product_usage.csv':['service_date','batch_id','record_id','product_account_id','units'],
+  'stripe_invoice_lines.csv':['id','invoice_id','quantity','unit_amount_decimal','amount','period_start','period_end'],
+  'netsuite_gl_detail.csv':['Internal ID','Line ID','Posting Period','Account Number','Debit','Credit'],
+};
+const fileOf = record => snapshot.assets[record?.source]?.filename || '';
+function proofTable(records) {
+  if (!records.length) return null;
+  const keys = proofFields[fileOf(records[0])] || Object.keys(records[0].fields).filter(key => !duplicateAccountFields.has(key));
+  return buildTable(['Row',...keys.map(key => ['unit_amount_decimal','amount'].includes(key) &&
+    fileOf(records[0]).startsWith('stripe') ? heading(key)+' (cents)' : heading(key))],
+    records.map(record => [String(record.line ?? 'Page 1'),...keys.map(key => record.fields[key] || '—')]));
+}
+function uniqueRecords(records) {
+  return [...new Map(records.filter(Boolean).map(r => [[r.source,r.line,r.tab].join('/'),r])).values()];
+}
+function usageProof(records) {
+  const usage = uniqueRecords(records).filter(r => fileOf(r) === 'product_usage.csv')
+    .sort((a,b) => a.fields.service_date.localeCompare(b.fields.service_date));
+  if (!usage.length) return null;
+  const first = usage[0].fields.service_date, last = usage.at(-1).fields.service_date;
+  const label = iso => new Date(iso+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+  const range = first === last ? label(first) : label(first)+'-'+(first.slice(0,7) === last.slice(0,7) ? Number(last.slice(8)) : label(last));
+  const units = usage.reduce((sum,row) => sum + Number(row.fields.units),0);
+  return {records:usage,label:fileOf(usage[0])+' · '+range+', '+usage.length+' records = '+units.toLocaleString('en-US')};
+}
+function proofList(records,usage=[],duplicate=[]) {
+  const list = make('ul',undefined,'quick-proof');
+  const all = uniqueRecords(records);
+  const meter = usageProof(usage);
+  const pdf = all.filter(r => r.line == null).at(-1);
+  const stripe = all.find(r => fileOf(r) === 'stripe_invoice_lines.csv');
+  const gl = all.filter(r => fileOf(r) === 'netsuite_gl_detail.csv');
+  const items = [
+    pdf && {label:fileOf(pdf)+' · page 1',records:[pdf]},
+    meter || (duplicate.length > 1 && {label:fileOf(duplicate[0])+' · duplicate rows '+
+      duplicate.map(row => row.line).join(', '),records:duplicate}),
+    stripe && {label:fileOf(stripe)+' · row '+stripe.line+' · '+stripe.fields.id,records:[stripe]},
+    gl.length && {label:fileOf(gl[0])+' · entry '+gl[0].fields['Internal ID']+' · row '+gl[0].line,records:gl}
+  ].filter(Boolean);
+  if (!items.length) for (const r of all.slice(0,3))
+    items.push({label:fileOf(r)+' · row '+r.line,records:[r]});
+  for (const item of items) {
+    const row = make('li',item.label);
+    const ref = item.records[0];
+    const open = navigationLink('Open',() => show(item.label,[proofTable(item.records),sourceLink(ref.source)].filter(Boolean)));
+    row.append(' ',open);
+    list.append(row);
+  }
+  return list;
+}
+const appliedRules = {
+  usage:['Usage and overage','Use validated usage, the weighted signed allowance and the applicable per-run rate. Trace Stripe quantity, pricing, credits and GL separately.'],
+  platform:['Platform amendments','Compare the signed fee and applicable service days with Stripe. Check the NetSuite plan and posted recognition separately.'],
+  ownership:['Usage ownership','Bill only usage with a verified effective customer mapping. Hold unassigned records pending evidence.'],
+  cleanup:['Duplicate usage','Count identical records once and tie daily record counts and units to the batch controls.'],
+  close:['Close and controls','Check source support and existing postings before approving a draft correction or journal.']
+};
+function renderRuleIndex() {
+  el('ruleIndex').replaceChildren(...Object.entries(appliedRules).map(([key,[label,text]]) => {
+    const block = make('p');
+    block.id = 'rule-'+key;
+    block.append(make('strong',label+' · '),text);
+    return block;
+  }));
+  el('ruleCoverage').replaceChildren(make('h2','Rule coverage'),...(snapshot?.review_scope?.coverage || []).map(([label,used]) =>
+    make('p',label+' · '+(used ? 'Exercised in this data' : 'Built, not exercised here'))));
+}
+function ruleFor(id) {
+  const key = id.split(':')[0];
+  return ['amendment','november'].includes(key) ? 'platform' : key === 'dedup' ? 'cleanup' :
+    key === 'workspace' ? 'ownership' : Object.hasOwn(appliedRules,key) ? key : 'close';
+}
+function updateApprovalControls() {
+  if (!snapshot) return;
+  const controls = snapshot.close_report.controls;
+  const statuses = new Map(decisionRows().map(row => [row.finding_id,row]));
+  for (const row of controls.filter(row => row.control === 'Correction approved')) {
+    const decision = statuses.get(row.finding_id);
+    row.status = decision?.status === 'Current' ?
+      ({Approve:'PASS',Reject:'REJECTED','Request info':'NEEDS INFO'})[decision.decision] : 'PENDING';
+    row.detail = decision?.status === 'Current' ? decision.decision+' · '+decision.reviewer :
+      decision?.status === 'Stale: re-review' ? decision.status : 'Awaiting reviewer decision';
+  }
+}
+function platformAdvance(item) {
+  return snapshot.variance.rows.find(row => row.fields.document_id === item.fields.document_id &&
+    row.fields.activity === `Platform advance covering ${closeMonth()}` &&
+    row.records.some(record => fileOf(record) === 'stripe_invoice_lines.csv'));
+}
+function comparisonBox(item,p) {
+  const id = item.finding_id;
+  const platform = ruleFor(id) === 'platform';
+  const basis = item.related.find(row => row.invoice_comparison)?.basis || '';
+  const contracts = uniqueRecords(p.contracts);
+  const first = contracts[0]?.fields, last = contracts.at(-1)?.fields;
+  const monthFee = field => field?.platform_fee ? currency(field.platform_fee) : '—';
+  const glAmount = p.netsuite ? currency(p.netsuite) : '—';
+  const rows = [];
+  if (platform && first?.platform_fee !== last?.platform_fee) {
+    const billed = platformAdvance(item);
+    const stripeLine = billed?.records.find(row => fileOf(row) === 'stripe_invoice_lines.csv');
+    rows.push(['Platform fee · old → new',monthFee(first)+' → '+monthFee(last),
+      stripeLine ? Number(stripeLine.fields.amount).toLocaleString('en-US')+'¢ · base invoice' : '—','—']);
+  }
+  if (platform) {
+    const days = basis.match(/(\d+) (?:\w+ )?days/);
+    const recognition = item.related.find(row => row.fields.activity.includes('recognition'));
+    if (days) rows.push(['Service days',days[1],'—','—']);
+    if (recognition && p.netsuite && Number(recognition.fields.expected) !== Number(p.netsuite))
+      rows.push(['Incremental recognition',recognition.fields.expected ? currency(recognition.fields.expected) : '—','—',glAmount]);
+  } else if (id.startsWith('usage:')) {
+    if (p.expected_runs && p.expected_runs !== p.billed_runs)
+      rows.push(['Excess runs',p.expected_runs,p.billed_runs || 'No invoice','—']);
+    if (p.expected_rate && (!p.billed_rate || Number(p.expected_rate) !== Number(p.billed_rate)))
+      rows.push(['Rate / run',currency(p.expected_rate),p.billed_rate ? Math.round(Number(p.billed_rate)*100)+'¢' : 'No invoice','—']);
+  }
+  if (p.expected && Number(p.expected) !== Number(p.stripe))
+    rows.push([platform ? 'Platform amount' : 'Usage amount',currency(p.expected),p.stripe === '' ? 'Unavailable' :
+      Math.round(Number(p.stripe)*100).toLocaleString('en-US')+'¢',platform ? '—' : glAmount]);
+  return rows.length ? buildTable(['Expected vs billed','Contract','Stripe','NetSuite'],rows) : null;
+}
+function findingPanel(item,brief=null,linked=[]) {
+  const f = item.fields, id = item.finding_id, p = snapshot.close_report.panels[id];
+  if (!p) return [make('p',item.detail || 'No panel calculation loaded.')];
+  if (item.status === 'Closed · verified') return matchedProof({close:item,title:f.customer_name});
+  const correction = snapshot.close_report.corrections.find(row => row.finding_id === id);
+  const entries = snapshot.close_actions.entries.filter(row => row.finding_id === id);
+  const summary = brief || reviewBrief(item,p,correction);
+  const model = snapshot.october.rows.find(row => f.document_id && row.fields.document_id === f.document_id);
+  const platform = ruleFor(id) === 'platform';
+  const sourceRows = uniqueRecords([...p.contracts,...p.excerpt_sources,...item.records,...p.mapping,
+    ...(platform ? platformAdvance(item)?.records || [] : [])]);
+  const duplicate = id.startsWith('dedup:') ? sourceRows.filter(row => fileOf(row)==='product_usage.csv') : [];
+  if (duplicate.length > 1)
+    summary.title = fileOf(duplicate[0])+' row '+duplicate[1].line+' repeats row '+duplicate[0].line+
+      '. The calculation counted the '+Number(duplicate[0].fields.units).toLocaleString('en-US')+' runs once.';
+  const usage = platform || duplicate.length ? [] : model?.usage || [];
+  const claim = section(f.customer_name || id);
+  const facts = make('dl',undefined,'case-facts');
+  for (const [label,value] of [['Why',summary.title],['Billing fix',summary.billing || 'No billing correction proposed.'],
+    [`${closeMonth()} effect`,summary.accounting],['Next step',summary.next || f.action]])
+    facts.append(make('dt',label),make('dd',value));
+  claim.append(facts);
+  const compare = comparisonBox(item,p);
+  if (compare) claim.append(compare);
+  const proof = proofList(sourceRows,usage,duplicate);
+  claim.append(proof);
+  const rule = ruleFor(id), ruleLine = make('p','Rule applied · ');
+  ruleLine.append(navigationLink(appliedRules[rule][0],() => {
+    applyTab('rules');
+    el('rule-'+rule)?.scrollIntoView({block:'start'});
+  }));
+  const checks = [...p.checks,...snapshot.close_report.controls.filter(row => row.finding_id === id && row.control === 'Correction approved')];
+  const failed = checks.filter(row => row.status === 'FAIL');
+  const pending = checks.some(row => !['PASS','NOT APPLICABLE','ALREADY CORRECTED'].includes(row.status));
+  claim.append(ruleLine,make('span',failed.length ? failed.length+' failed · '+failed[0].control :
+    pending ? 'Checks pending or in review' : 'All checks passed','review-tag'),decisionForm(item,p));
+  const more = make('details',undefined,'detail');
+  more.append(make('summary','More'));
+  more.addEventListener('toggle',() => {
+    if (!more.open || more.children.length > 1) return;
+    const steps = {'Verified usage':'total_usage','Allowance':'included_runs','Excess runs':'excess_runs'};
+    const calculation = p.calculation.filter(([label,value]) =>
+      (!platform || !/run|usage rate/i.test(label)) && value !== summary.title && value !== item.detail)
+      .map(([label,value]) => [label,model?.formulas?.[steps[label]] || value]);
+    for (const workspace of linked) {
+      const other = snapshot.close_report.panels[workspace.finding_id];
+      calculation.push(...(other?.calculation || []).map(([label,value]) => [label,Number(value).toLocaleString('en-US')]));
+    }
+    if (calculation.length) more.append(make('h3','Calculation'),buildTable(['Step','Value'],calculation));
+    if (entries.length) more.append(make('h3','Journal lines'),buildTable(['Entry ID','GL account','Debit USD','Credit USD','Calculation'],
+      entries.map(row => [row.fields.entry_id,row.fields.account,row.fields.debit,row.fields.credit,row.fields.calculation])));
+    more.append(make('h3','Full checks'),buildTable(['Check','Result','Detail'],checks.map(row => [row.control,row.status,row.detail])));
+    const sources = uniqueRecords([...sourceRows,...linked.flatMap(row => row.records)]).filter(r =>
+      !usage.length || fileOf(r) !== 'product_usage.csv');
+    const grouped = new Map();
+    for (const record of sources) {
+      if (!grouped.has(record.source)) grouped.set(record.source,[]);
+      grouped.get(record.source).push(record);
+    }
+    if (grouped.size) more.append(make('h3','Source rows and excerpts'));
+    for (const rows of grouped.values()) more.append(make('p',fileOf(rows[0])),proofTable(rows));
+    if (linked.length) more.append(...linked.map(row => make('p','Needs review: no rule · '+row.detail)));
+    const message = messageSection([], [...new Set([...p.context,...linked.flatMap(row => row.context || [])])],true);
+    if (message) more.append(message);
+  });
+  return [claim,more];
+}
+function matchedProof(item) {
+  const name = item.title;
+  const comparisons = item.matched || snapshot.variance.rows.filter(row => row.invoice_comparison &&
+    row.fields.customer_name === name && row.status === 'Pass');
+  const documents = new Set(comparisons.map(row => row.fields.document_id));
+  const model = snapshot.october.rows.find(row => row.fields.customer_name === name && documents.has(row.fields.document_id));
+  const postings = snapshot.actual.rows.filter(row => row.fields.customer_name === name && row.status === 'Pass');
+  const block = section(name);
+  if (item.close) block.append(make('p',item.close.detail));
+  const usage = model?.usage || [];
+  const buckets = [['Platform',comparisons.filter(r => !r.fields.activity.includes('usage billing'))],
+    ['Usage',comparisons.filter(r => r.fields.activity.includes('usage billing'))]];
+  const alignment = [];
+  let linkedGL = false;
+  let credit = false;
+  const glEvidence = [];
+  for (const [label,rows] of buckets) {
+    if (!rows.length) continue;
+    const sum = key => rows.reduce((total,row) => total+Math.round(Number(row.fields[key])*100),0)/100;
+    const expected = sum('expected'), billed = sum('recorded');
+    block.append(make('p',label+' · Billed '+currency(billed)+' = Expected '+currency(expected)+'. Difference '+currency(0)+'.'));
+    const f = model?.fields || {};
+    const term = model?.contracts?.[0]?.fields || {};
+    if (label === 'Usage' && f.excess_runs !== undefined) block.append(make('p','Usage '+Number(f.total_usage).toLocaleString('en-US')+
+      ' − allowance '+Number(f.included_runs).toLocaleString('en-US')+' = '+Number(f.excess_runs).toLocaleString('en-US')+
+      ' excess. '+(!expected && !Number(f.excess_runs) ? 'No usage invoice expected.' :
+        currency(f.overage_fee_per_run)+' per run'+(Number(model.approved_usage_credit) ? ' less supported credit.' : '.'))));
+    if (label === 'Platform' && term.platform_fee) {
+      const stripe = rows.flatMap(r => r.records).find(r => fileOf(r)==='stripe_invoice_lines.csv');
+      block.append(make('p',(term.Billing_type === 'Monthly' ? 'Monthly' : 'Advance')+' fee '+currency(term.platform_fee)+
+        ' per contract. Invoice '+currency(billed)+(stripe ? ' · Stripe service '+stripe.fields.period_start.slice(0,10)+
+        ' to '+stripe.fields.period_end.slice(0,10)+' (exclusive)' : '')+'.'));
+    }
+    const ids = new Set(rows.flatMap(r => r.records).filter(r => ['stripe_invoices.csv','stripe_credit_notes.csv'].includes(fileOf(r)))
+      .map(r => r.fields.id));
+    const linked = postings.filter(row => ids.has(row.source_id));
+    const posted = linked.length === ids.size && ids.size > 0;
+    linkedGL ||= posted;
+    credit ||= [...ids].some(id => linked.some(row => row.source_id === id && row.fields.activity.includes('Credit')));
+    glEvidence.push(...linked.flatMap(row => row.records).filter(r => fileOf(r)==='netsuite_gl_detail.csv'));
+    alignment.push([label,currency(expected),currency(billed),posted ?
+      currency(linked.reduce((n,r) => n+Math.round(Number(r.fields.gl_amount)*100),0)/100) : 'No posting to show']);
+  }
+  block.append(proofList([...(model?.contracts || []),...comparisons.flatMap(row => row.records),...glEvidence],usage));
+  const batchIds = new Set(usage.map(r=>r.fields.batch_id));
+  const mapping = model?.mapping?.length && model.salesforce;
+  const batches = snapshot.master_usage.batches.filter(row => batchIds.has(row.fields.batch_id));
+  const chips = [batches.length && batches.length === batchIds.size && batches.every(row => row.tied) && 'Usage ties to batch controls',
+    mapping && 'Mapping verified',model?.contracts?.length>1 && 'Amendment applied',
+    (credit || Number(model?.approved_usage_credit)) && 'Credit supported',linkedGL && 'GL posted'].filter(Boolean);
+  for (const text of chips) block.append(make('span',text,'review-tag pass'),' ');
+  if (alignment.length) block.append(buildTable(['Service','Contract','Stripe','NetSuite'],alignment));
+  return [block];
+}
+function openFindingById(id,detail='') {
+  const item = allFindings().find(row => row.finding_id === id);
+  if (item) closeDrill(item);
+  else show(id,[make('p',detail)]);
+}
+function closeDrill(item) {
+  const wrap = make('div',undefined,'review-finding');
+  wrap.append(...findingPanel(item));
+  show('Finding details',[wrap]);
+}
+function journalDrill(row) {
+  openFindingById(row.finding_id,row.support);
+}
+function renderCloseSummary(showPanel) {
+  const node = el('closeSummary');
+  node.hidden = !showPanel || !snapshot?.variance.comparison;
+  if (node.hidden) return;
+  const v = snapshot.variance.comparison, c = snapshot.close_actions.totals;
+  const open = snapshot.close_report.corrections.filter(r => r.correction_type !== 'Later-period follow-up' && r.amount);
+  const net = open.reduce((sum,r) => sum + (r.correction_type === 'Credit note' ? -1 : 1)*Math.round(Number(r.amount)*100),0)/100;
+  const amount = n => Number(n).toLocaleString('en-US',{style:'currency',currency:'USD'});
+  const top = make('div',undefined,'close-metrics');
+  top.append(...['Overbilled '+amount(v.over),'Underbilled '+amount(v.short),
+    'Net billed less expected '+amount(-Number(v.net_gap)),`${closeMonth()} revenue effect `+amount(c.october_revenue)].map(text => make('strong',text)));
+  const entries = snapshot.close_report.controls.filter(row => row.control === 'Journal balance');
+  const balances = make('p','Journal balance · '+entries.length+' entries · '+(entries.every(row => row.status === 'PASS') ? 'PASS' : 'FAIL'));
+  for (const row of entries) {
+    const result = make('button',row.status+' · '+row.detail.split(':')[0],'action');
+    result.onclick = () => openFindingById(row.finding_id,row.detail);
+    balances.append(' ',result);
+  }
+  const unresolved = snapshot.close_actions.findings.filter(item => item.fields.classification === 'Needs evidence').map(item => item.fields.customer_name).join(', ');
+  const held = snapshot.october.rows.filter(row => !row.fields.customer_name && row.fields.product_account_id)
+    .map(row => row.fields.product_account_id+' ('+Number(row.fields.total_usage).toLocaleString()+' runs)').join(', ');
+  const later = snapshot.close_report.corrections.filter(row => row.correction_type === 'Later-period follow-up')
+    .map(row => (allFindings().find(item => item.finding_id === row.finding_id)?.fields.customer_name || 'Later-service follow-up')+
+      ' · '+amount(row.amount)).join(', ');
+  const billingOnly = open.filter(correction => {
+    const item = allFindings().find(row => row.finding_id === correction.finding_id);
+    return item?.fields.revenue_impact === `No ${closeMonth()} change`;
+  }).map(correction => allFindings().find(row => row.finding_id === correction.finding_id).fields.customer_name).join(', ');
+  node.replaceChildren(top,make('p','Bridge: net billing corrections '+amount(net)+' − '+(billingOnly ? billingOnly+' billing-only difference' : 'billing/GL timing and accrual-only difference')+' '+
+    amount(net-Number(c.october_revenue))+` = ${closeMonth()} revenue effect `+amount(c.october_revenue)),
+    make('p','Excluded: '+(unresolved || 'no unresolved customers')+' · '+(held || 'no unassigned workspace')+' · later service '+(later || 'none')),balances);
+}
+function actualDrill(row) {
+  const f = row.fields;
+  show(f.number+' · '+f.customer_name,[make('p','Stripe shows USD '+f.stripe_amount+' and NetSuite shows USD '+
+    f.gl_amount+'. Difference: USD '+f.difference+'.','formula'),
+    drillNext(row.checks.length ? 'Compare the Stripe transaction with the NetSuite posting before signing off.' : 'No follow-up needed for this posting tie-out.'),
+    ...drillEvidence(row.records,row.checks.join(' ') || 'The Stripe and NetSuite amounts tie.'),
+    ...(snapshot.actual.invoice_checks?.[row.source_id] || []).map(detail => make('p','Contract check: '+detail,'muted')),
+    drillMath([make('p',row.basis,'formula')])]);
+}
+function issueDrill(issue) {
+  const lead = (snapshot.workspace_leads || []).find(match => issue.detail.includes(match.product) || issue.detail.includes(match.customer));
+  const duplicate = duplicateUsageEvidence(issue.records || []);
+  show(tab === 'invoice' ? 'Invoice check' : `${closeMonth()} check`,duplicate ||
+    [make('p',issue.detail,'formula'),...drillEvidence(issue.records || [],'Check the source rows listed above.'),
+      reviewerContext(lead),messageSection([],issue.context)]);
+}
+function setSnapshot(next) {
+  for (const u of urls.values()) URL.revokeObjectURL(u);
+  urls.clear();
+  if (csvUrl) URL.revokeObjectURL(csvUrl);
+  csvUrl = undefined;
+  sourceRowsCache.clear();
+  missingSources.clear();
+  snapshot = materialize(next);
+  el('periodLabel').textContent = (snapshot.period?.label || 'Oct 2026')+' close';
+  decisions = new Map((next.decisions || []).filter(row => row.decision).map(row => [row.finding_id,row]));
+  updateApprovalControls();
+  closeEvidence(false);
+  evidenceViews = [];
+  activeView = previousView = comparisonView = null;
+  el('evidence').replaceChildren();
+  redrawEvidence();
+  refreshHeader = true;
+  selectedReview = 0;
+  closeFlags();
+  const input = next.input_checks?.messages || [];
+  el('inputAlert').hidden = !input.length;
+  el('inputAlert').textContent = input.join(' · ');
+  el('notice').textContent = next.errors.filter(error => !input.includes(error)).join(' · ');
+  syncMissingControl();
+  render();
+}
+async function run(path,files) {
+  if (busy) return;
+  busy = true;
+  el('files').disabled = el('closeMonth').disabled = true;
+  el('notice').textContent = 'Reconciling source files…';
+  try {
+    const body = files ? new FormData() : undefined;
+    if (files) for (const file of files) body.append('source',file,file.name);
+    const res = await fetch(path,{method:'POST',headers:{'X-Billing-Recon':'run','X-Billing-Month':el('closeMonth').value},body});
+    const next = await res.json();
+    if (!res.ok) throw new Error(next.error);
+    setSnapshot(next);
+  } catch (error) {
+    el('notice').textContent = error.message + (snapshot ? ' Previous results are still displayed.' : '');
+  } finally {
+    busy = false;
+    el('files').disabled = el('closeMonth').disabled = false;
+    el('files').value = '';
+  }
+}
+el('reviewSearch').oninput = () => {selectedReview=0;renderReview();};
+el('controlsView').onclick = () => applyTab('controls');
+el('importDecisions').onclick = () => el('decisionFiles').click();
+el('decisionFiles').onchange = async event => {
+  try {
+    const file = event.target.files[0];
+    if (!file) return;
+    const [headers,...rows] = parseCsv(await file.text());
+    if (!decisionColumns.slice(0,-1).every(k => headers.includes(k))) throw new Error('Expected an exported decisions.csv file.');
+    for (const row of rows) {
+      const record = Object.fromEntries(headers.map((key,index) => [key,row[index] || '']));
+      if (record.finding_id && ['Approve','Reject','Request info'].includes(record.decision)) decisions.set(record.finding_id,record);
+    }
+    updateApprovalControls();
+    el('notice').textContent = 'Reviewer decisions imported. Changed findings are marked Stale: re-review.';
+    render();
+  } catch (error) {
+    el('notice').textContent = error.message;
+  }
+  event.target.value='';
+};
+el('exportClose').onclick = () => {
+  if (!snapshot) return;
+  syncMissingControl();
+  exportNamed('findings.csv',allFindings().map(r => ({...r.fields,detail:r.detail})));
+  exportNamed('billing_corrections.csv',snapshot.close_report.corrections);
+  exportNamed('controls.csv',snapshot.close_report.controls.map(({reference,...r}) => r));
+  exportNamed('decisions.csv',decisionRows(),decisionColumns);
+};
+el('openItems').onclick = () => applyTab('review');
+el('reviewJournals').onclick = () => applyTab('journals');
+el('reviewChecks').onclick = () => applyTab('controls');
+el('proposedEntries').onclick = () => applyTab('journals');
+el('downloadEntries').onclick = () => {
+  if (!snapshot) return;
+  const quote = value => '"' + String(value ?? '').replaceAll('"','""') + '"';
+  const headers = journalColumns.map(([,label]) => quote(label));
+  const rows = snapshot.close_actions.entries.map(row => journalColumns.map(([key]) => quote(row.fields[key])));
+  const seen = new Set(snapshot.close_actions.entries.map(row => row.finding_id));
+  for (const item of allFindings().filter(row => !seen.has(row.finding_id))) {
+    const f = item.fields;
+    const stub = {...f,status:`No ${closeMonth()} entry`,memo:f.revenue_impact+' · '+f.correction_status};
+    rows.push(journalColumns.map(([key]) => quote(stub[key])));
+  }
+  downloadText('journal_entries.csv',[headers,...rows].map(row => row.join(',')).join('\r\n')+'\r\n');
+};
+el('tabReview').onclick = () => applyTab('review');
+el('tabRules').onclick = () => applyTab('rules');
+el('scriptTab').onchange = setScriptChoices;
+el('scriptName').onchange = showScript;
+el('rulesText').oninput = () => {
+  rulesDraft = el('rulesText').value;
+  try {
+    localStorage.setItem(RULES_KEY,rulesDraft);
+    el('rulesSaveStatus').textContent = 'Saved in this browser.';
+  } catch {
+    el('rulesSaveStatus').textContent = 'Download the trail to keep these edits.';
+  }
+};
+el('rulesDownload').onclick = () => {
+  if (snapshot) downloadText('Billing Recon Rules.txt',el('rulesText').value);
+};
+el('scriptDownload').onclick = () => {
+  if (snapshot) downloadText(el('scriptName').value,el('scriptText').textContent);
+};
+el('tabRecon').onclick = () => applyTab('variance');
+for (const [id,target] of [['tabBilling','billing'],['tabActual','actual'],['tabVariance','variance']]) {
+  el(id).onclick = () => {
+    const query = el('search').value.trim();
+    applyTab(target,query,query ? '' : target === 'variance' ? 'review' : '');
+  };
+}
+
+el('flagsClose').onclick = closeFlags;
+el('drillClose').onclick = () => closeEvidence();
+el('reopenEvidence').onclick = () => { if (activeView) activateView(activeView); };
+el('drillCompare').onclick = () => {
+  comparisonView = comparisonView ? null : [previousView,...evidenceViews.slice().reverse()].find(view => view && view !== activeView);
+  redrawEvidence();
+};
+el('drillExpand').onclick = () => {
+  const expanded = el('appShell').classList.toggle('evidence-wide');
+  el('drillExpand').setAttribute('aria-pressed',String(expanded));
+  el('drillExpand').textContent = expanded ? 'Restore width' : 'Expand';
+};
+document.addEventListener('keydown',event => {
+  if (event.key !== 'Escape') return;
+  if (!el('drill').hidden) closeEvidence();
+  else closeFlags();
+});
+el('layoutToggle').onclick = () => {
+  const panel = el('layoutPanel');
+  panel.hidden = !panel.hidden;
+  el('layoutToggle').setAttribute('aria-expanded',String(!panel.hidden));
+  if (!panel.hidden) renderLayout(workPreferences[tab]);
+};
+el('resetLayout').onclick = () => {
+  const state = workPreferences[tab];
+  state.order = worklists[tab].columns.map(([key]) => key);
+  state.hidden.clear();
+  storeLayout(state);
+  renderGridHeader();
+};
+el('filterToggle').onclick = () => {
+  workPreferences[tab].showFilters = !workPreferences[tab].showFilters;
+  renderGridHeader();
+};
+el('clearFilters').onclick = () => {
+  workPreferences[tab].filters = {};
+  el('search').value = el('filter').value = '';
+  renderGridHeader();
+};
+for (const key of ['search','filter']) el(key).addEventListener('input',render);
+if (offline) {
+  el('upload').hidden = el('monthPicker').hidden = true;
+  el('savedRunNote').hidden = false;
+  (async () => {
+    try {
+      const raw = Uint8Array.from(atob(el('savedRun').textContent.trim()),ch => ch.charCodeAt(0));
+      const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'));
+      setSnapshot(JSON.parse(await new Response(stream).text()));
+    } catch (error) {
+      el('notice').textContent = 'Saved run could not open: '+error.message;
+    }
+  })();
+} else {
+  el('files').onchange = event => run('/upload',event.target.files);
+  for (const type of ['dragenter','dragover','dragleave','drop']) el('upload').addEventListener(type,event => {
+     event.preventDefault();
+     el('upload').classList.toggle('active',type === 'dragenter' || type === 'dragover');
+     if (type === 'drop' && event.dataTransfer.files.length) run('/upload',event.dataTransfer.files);
+  });
+  render();
+  run('/sample');
+}
+</script>
+</body>
+</html>

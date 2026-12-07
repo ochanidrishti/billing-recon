@@ -1,0 +1,31 @@
+BILLING RECON · RULES AND CONTROLS
+Scope: the selected service month, with prior month-end balances and following-month billing evidence. October 2026 is the demo. Daily usage controls cover the supplied service dates.
+Period and cutoff: close_period.py. Usage takes its extract cutoff from the batch controls, with the case cutoff as a fallback.
+
+REVIEW CONSTRAINTS
+• Keep source files, account mappings, invoices, and posted NetSuite activity read-only.
+• Keep usage unassigned until an authoritative mapping and effective date are confirmed. An ownership lead is review evidence.
+• Signed terms establish commercial pricing. Apply only supported credits from the follow-up evidence. Draft corrections require approval.
+• Rules Trail edits are documentation. Executable changes require a reviewed Python change and a rerun.
+
+EXPECTED BILLING
+• Match signed terms, amendments and the contract register by document and contract ID. Validate customer identity, effective dates and signing month. Show inclusive end dates from signed terms.
+• Validate active usage once. Count exact duplicates once, preserve zero-unit records, hold conflicting or invalid records, and tie daily record and unit totals to one unique batch control. Apply the effective Salesforce mapping and flag unassigned usage.
+• Group verified usage by customer. Weight allowances and subscription service amounts by applicable service days. Calculate excess runs at the signed rate. Net supported concessions and keep unavailable amounts undetermined.
+• Python: recon.py, contract_terms.py, master_usage.py, october.py, review_context.py.
+
+ACTUAL BILLING
+• Validate Stripe invoices and credits once. Check IDs, amounts, dates, line quantities, customer mapping and credit lineage. USD source amounts are in cents. A voided credit has no contribution at the cutoff.
+• Match the validated Stripe source ID to NetSuite. Compare the receivable and offset account in the applicable period. Keep contract checks separate from posting status.
+• Python: invoice.py, posted_billing.py.
+
+RECONCILIATION SUMMARY
+• Compare close-month service on a common invoice basis. Include full platform advances covering the close month, net usage charges and the signed catch-up. Keep later service and unresolved amounts separate.
+• Reuse the Actual Billing posting check. Review prior-period receivable release, close-month accruals, later release, and the close-month revenue plan and GL recognition separately from billing.
+• Python: actual.py.
+
+CLOSE ACTIONS AND CONTROLS
+• Classify exceptions and show reviewer actions. Compare supported activity to posted amounts and check for an existing correction before proposing another.
+• Draft accrual deltas through 1150/4010, recognition through 2200/4000, and incremental presentation through 1160/2200. Clear receivables through the eventual invoice or credit. Keep later-service follow-ups out of close-month entries.
+• Keep full-population usage, contract and Stripe exceptions in Controls. Record reviewer decisions by finding ID and mark a prior decision stale when the amounts or draft entries change.
+• Python: close_actions.py, close_report.py, run_recon.py.
