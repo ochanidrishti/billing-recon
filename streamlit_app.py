@@ -56,7 +56,7 @@ with st.expander('Reconcile your own exports'):
         submitted = st.form_submit_button('Run reconciliation')
 
 if submitted:
-    st.session_state.pop('workpaper', None)
+    st.session_state.pop('uploaded_workpaper', None)
     if not files or sum(file.size for file in files) > MAX_UPLOAD:
         st.error('Upload a complete source set totaling up to 25 MB.')
     elif any(Path(file.name).suffix.lower() not in ALLOWED for file in files):
@@ -71,17 +71,17 @@ if submitted:
                     for index, file in enumerate(files):
                         name = PurePosixPath(file.name.replace('\\', '/')).name
                         bundle.writestr(f'upload-{index}/{name}', file.getvalue())
-                st.session_state.workpaper = (month, run_workpaper(source, month, directory / 'results'))
+                st.session_state.uploaded_workpaper = (month, run_workpaper(source, month, directory / 'results'))
         except subprocess.TimeoutExpired:
             st.error('Processing timed out. Try smaller exports or searchable contract PDFs.')
         except RuntimeError as error:
             st.error(str(error))
 
-if 'workpaper' in st.session_state:
-    month, html = st.session_state.workpaper
+if 'uploaded_workpaper' in st.session_state:
+    month, html = st.session_state.uploaded_workpaper
     st.caption(f'Reconciliation · {month}')
     if st.button('Back to samples'):
-        del st.session_state.workpaper
+        del st.session_state.uploaded_workpaper
         st.rerun()
     download_name = f'billing-recon-{month}.html'
     archive = None
