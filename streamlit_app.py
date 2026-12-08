@@ -19,10 +19,10 @@ LOGGER = logging.getLogger(__name__)
 
 PAGE_CSS = """
 <style>
-.block-container{padding-top:1.5rem;padding-bottom:2rem;max-width:1280px}
+.block-container{padding-top:4.25rem;padding-bottom:2rem;max-width:1280px}
 #MainMenu,footer,[data-testid="stToolbar"],[data-testid="stAppDeployButton"],
 [data-testid="stDecoration"]{display:none!important;visibility:hidden}
-h1{font-size:clamp(1.75rem,4vw,2.5rem);line-height:1.15;letter-spacing:-.025em;padding:.25rem 0}
+h1{font-size:clamp(1.65rem,4vw,2.5rem);line-height:1.2;letter-spacing:-.025em;padding:.25rem 0;white-space:normal;overflow-wrap:anywhere}
 .billing-description{max-width:76ch;font-size:1rem;line-height:1.5;margin:0;color:#394f46}
 </style>
 """
